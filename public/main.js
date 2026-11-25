@@ -1,3 +1,5 @@
+import { initDrag } from './drag.js';
+
 const TIERS = ['today', 'week', 'month', 'year', 'five'];
 const LABELS = { today: 'Today', week: 'This Week', month: 'This Month', year: 'This Year', five: '5 Years' };
 
@@ -142,5 +144,6 @@ async function load() {
 }
 
 Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast });
+initDrag(document.querySelector('#ladder'));
 
 load().catch(() => showToast('Could not reach the ladder. Reload to try again.'));
