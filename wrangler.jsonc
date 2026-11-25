@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "5years",
-      "database_id": "local-dev-placeholder"
+      "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
   "observability": { "enabled": true }
