@@ -1,1 +1,66 @@
-<!doctype html><meta charset="utf-8"><title>5 Years</title><p>Ladder loading…</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>5 Years</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>5 years<span class="dot">.</span></h1>
+  <nav class="views" role="group" aria-label="View">
+    <button class="view" data-view="ladder" aria-pressed="true">Ladder</button>
+    <button class="view" data-view="done" aria-pressed="false">Done</button>
+  </nav>
+</header>
+
+<main id="ladder" class="ladder"></main>
+
+<button id="fab" class="fab" aria-label="Add a card">＋</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="sheet" aria-label="Card">
+  <div class="pane pane-main">
+    <label class="sr-only" for="f-title">Title</label>
+    <input id="f-title" class="f-title" placeholder="What needs to happen?" autocomplete="off">
+    <label class="sr-only" for="f-note">Note</label>
+    <textarea id="f-note" class="f-note" rows="2" placeholder="A note, if it helps"></textarea>
+
+    <button class="f-done">Mark done</button>
+
+    <div class="f-tier" role="group" aria-label="Timeframe">
+      <button data-tier="today" aria-pressed="false">Today</button>
+      <button data-tier="week" aria-pressed="false">This Week</button>
+      <button data-tier="month" aria-pressed="false">This Month</button>
+      <button data-tier="year" aria-pressed="false">This Year</button>
+      <button data-tier="five" aria-pressed="false">5 Years</button>
+    </div>
+
+    <button class="f-parent">Feeds into<span>Nothing yet</span></button>
+    <button class="f-child">＋ Make child</button>
+    <button class="f-delete">Delete card</button>
+  </div>
+  <div class="pane pane-parent" hidden>
+    <div class="parent-head">
+      <button class="back" aria-label="Back">←</button>
+      <input class="f-search" placeholder="Search cards" autocomplete="off" aria-label="Search cards">
+    </div>
+    <ul class="candidates"></ul>
+  </div>
+</dialog>
+
+<dialog id="confirm" aria-label="Confirm">
+  <h2 class="c-title"></h2>
+  <p class="c-body"></p>
+  <div class="c-actions">
+    <button class="c-cancel">Cancel</button>
+    <button class="c-ok">…</button>
+  </div>
+</dialog>
+
+<script type="module" src="/main.js"></script>
+</body>
+</html>
