@@ -275,7 +275,8 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
   color: var(--muted); font-size: .875rem;
 }
-.f-parent span {
+.f-parent-label { flex: 0 0 auto; }
+.f-parent-value {
   color: var(--ink); font-weight: 500;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

@@ -1,7 +1,7 @@
 # 5 Years
 
 A five-row ladder — **Today → This week → This month → This year → Five years**, top to
-bottom — where every card can feed into one card further down, so a thing done today
+bottom — where every card works towards one card further down, so a thing done today
 visibly reaches something that is only possible in five years. A card warms faintly as
 the steps under it are finished.
 

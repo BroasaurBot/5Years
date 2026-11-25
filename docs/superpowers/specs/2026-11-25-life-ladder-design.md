@@ -101,10 +101,10 @@ editable here and nothing is hidden behind another screen:
    done card: `Reopen`.
 4. **Timeframe** — five-way row selector, centred under a small `Timeframe`
    label and of even width, because it is the one row on the sheet that reads as
-   a choice. It sits with *Feeds into* and *Make child* in one section behind a
+   a choice. It sits with *Works towards* and *Make child* in one section behind a
    hairline: what the card is above, where it sits below. The move is applied
    when the sheet closes, so the card doesn't jump rows under your finger.
-5. **Feeds into** — the link search. Reads `Nothing yet` or the parent's
+5. **Works towards** — the link search. Reads `Nothing yet` or the parent's
    title; opens a searchable list of every card in the *other* rows, grouped by
    row from tighter to longer, with `Nothing` at the top to unlink. The pick
    decides the direction by timeframe; a hint above the list says so.
@@ -123,7 +123,7 @@ leave a stray card behind.
 **Creating a card** uses the same sheet, opened three ways:
 
 - `+` on a row — timeframe fixed and hidden, card appended to that row.
-- `＋ Make child` in the sheet — one row tighter, *Feeds into* already set to
+- `＋ Make child` in the sheet — one row tighter, *Works towards* already set to
   that card; the card is created when you press `Add card`.
 - `＋` floating bottom-right — timeframe selector shown, defaults Today.
   Labelled `Add card`.
