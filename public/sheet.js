@@ -12,6 +12,7 @@ const parentButton = sheet.querySelector('.f-parent');
 const parentValue = parentButton.querySelector('span');
 const childButton = sheet.querySelector('.f-child');
 const deleteButton = sheet.querySelector('.f-delete');
+const addButton = sheet.querySelector('.f-add');
 const mainPane = sheet.querySelector('.pane-main');
 const parentPane = sheet.querySelector('.pane-parent');
 const candidates = sheet.querySelector('.candidates');
@@ -84,6 +85,7 @@ function paint() {
   doneButton.textContent = item?.done_at ? 'Reopen' : 'Mark done';
   doneButton.classList.toggle('is-reopen', Boolean(item?.done_at));
   deleteButton.hidden = !item;
+  addButton.hidden = Boolean(item);
   childButton.hidden = !item || tier === 'today';
   const parent = editor.parentId ? find(editor.parentId) : null;
   parentValue.textContent = parent ? parent.title : 'Nothing yet';
@@ -320,6 +322,21 @@ deleteButton.addEventListener('click', async () => {
 });
 
 closeButton.addEventListener('click', () => sheet.close());
+
+// The obvious exit for a new card: it exists from the moment it has a title,
+// so the button only has to close the sheet once there is one.
+addButton.addEventListener('click', async () => {
+  if (!editor) return;
+  if (!titleInput.value.trim()) {
+    window.showToast('A card needs a title.');
+    titleInput.focus();
+    return;
+  }
+  if (!editor.id) {
+    if (!(await save({ note: noteInput.value }))) return;
+  }
+  sheet.close();
+});
 
 // A drag that starts inside the sheet and ends on the backdrop must not close it,
 // so only a press that began on the backdrop counts as tapping outside.

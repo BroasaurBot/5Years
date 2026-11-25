@@ -60,16 +60,21 @@ button { font: inherit; color: inherit; }
 .view[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
 /* ladder */
-.ladder { padding: .25rem 0 7.5rem; display: grid; gap: clamp(1.5rem, 3.5vw, 2.25rem); }
+.ladder { padding: .25rem 0 7.5rem; display: grid; gap: clamp(.5rem, 1.6vw, .9rem); }
 
-.row { min-width: 0; }
-/* Alternate bands so the eye can tell which of the five rows it is in;
-   light enough that a white card still reads as the raised surface. */
-.row:nth-child(odd) { background: color-mix(in oklab, var(--ink) 5%, var(--page)); }
+/* Each row is one soft grey tray with its label bar on top, so the five
+   positions read apart without alternating stripes. */
+.row {
+  min-width: 0;
+  margin-inline: clamp(.5rem, 2vw, 1rem);
+  padding-bottom: .25rem;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--ink) 4.5%, var(--page));
+}
 
 .row-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 var(--pad) .35rem;
+  min-height: 52px; padding: .25rem .3rem .1rem .875rem;
 }
 .row-head h2 {
   margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .1em;
@@ -85,9 +90,9 @@ button { font: inherit; color: inherit; }
 .add:hover { border-color: color-mix(in oklab, var(--ink) 25%, var(--line)); color: var(--ink); }
 
 .cards {
-  display: flex; gap: .75rem; margin: 0; padding: .25rem var(--pad) .6rem;
+  display: flex; gap: .75rem; margin: 0; padding: .1rem .875rem .6rem;
   list-style: none; overflow-x: auto;
-  scroll-snap-type: x proximity; scroll-padding-inline: var(--pad);
+  scroll-snap-type: x proximity; scroll-padding-inline: .875rem;
   touch-action: pan-x;
 }
 
@@ -95,11 +100,10 @@ button { font: inherit; color: inherit; }
 
 /* card */
 .card {
-  --p: 0;
   flex: 0 0 268px; scroll-snap-align: start;
   display: grid;
   grid-template-columns: 1fr 44px;
-  grid-template-areas: "body actions" "add add";
+  grid-template-areas: "body actions" "done done";
   background: color-mix(in oklab, var(--warm) var(--tint, 0%), var(--surface));
   border: 1px solid color-mix(in oklab, var(--warm) var(--tint, 0%), var(--line));
   border-radius: var(--radius);
@@ -117,15 +121,12 @@ button { font: inherit; color: inherit; }
 }
 body.is-dragging { cursor: grabbing; user-select: none; }
 body.is-dragging .card { cursor: grabbing; }
-.row.drop-target {
-  background: color-mix(in oklab, var(--warm) 5%, var(--page));
-  border-radius: var(--radius);
-}
-.card.done { opacity: .72; }
+.row.drop-target { background: color-mix(in oklab, var(--warm) 11%, var(--page)); }
+.card.is-done { opacity: .72; }
 
 .body {
   grid-area: body; min-width: 0;
-  padding: 1rem 0 1rem 1.125rem;
+  padding: .875rem 0 .75rem 1.125rem;
   display: flex; flex-direction: column; align-items: flex-start; gap: .3rem;
 }
 
@@ -142,15 +143,7 @@ body.is-dragging .card { cursor: grabbing; }
   margin: 0; color: var(--muted); font-size: .875rem; line-height: 1.45;
 }
 
-.meta { display: flex; align-items: center; gap: .5rem; margin-top: .35rem; min-width: 0; max-width: 100%; }
-.bar {
-  flex: 0 0 56px; height: 4px; border-radius: 999px; overflow: hidden;
-  background: color-mix(in oklab, var(--ink) 10%, transparent);
-}
-.bar i {
-  display: block; height: 100%; width: calc(var(--p) * 100%);
-  background: var(--warm); border-radius: inherit; transition: width .35s ease;
-}
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .35rem; min-width: 0; max-width: 100%; }
 .chip {
   font-size: .75rem; color: var(--muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -159,26 +152,27 @@ body.is-dragging .card { cursor: grabbing; }
 
 .actions {
   grid-area: actions;
-  display: flex; flex-direction: column; align-items: center; gap: .125rem;
-  padding: .5rem .5rem 0 0;
+  display: flex; flex-direction: column; align-items: center;
+  padding: .375rem .375rem 0 0;
 }
-.check, .edit {
+.edit, .step {
   width: 44px; height: 44px; display: grid; place-items: center;
-  border-radius: 50%; background: var(--surface); cursor: pointer; font-size: 1rem;
-  transition: background var(--ease), color var(--ease), border-color var(--ease);
-}
-.check { border: 1px solid color-mix(in oklab, var(--warm) 40%, var(--line)); color: var(--warm); }
-.check:hover { background: var(--warm); border-color: var(--warm); color: #fff; }
-.edit { border: 1px solid transparent; background: none; color: var(--muted); }
-.edit:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); color: var(--ink); }
-
-.add-step {
-  grid-area: add; min-height: 44px; padding: .5rem 1.125rem; text-align: left;
-  border: 0; border-top: 1px solid color-mix(in oklab, var(--warm) calc(var(--p) * 18%), var(--line));
-  background: none; color: var(--muted); font-size: .8125rem; cursor: pointer;
+  border: 0; border-radius: 50%; background: none; color: var(--muted);
+  font-size: 1rem; cursor: pointer;
   transition: background var(--ease), color var(--ease);
 }
-.add-step:hover { color: var(--ink); background: color-mix(in oklab, var(--warm) 7%, transparent); }
+.edit:hover, .step:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); color: var(--ink); }
+
+/* Completion is the widest thing on the card: it is the one action taken daily. */
+.done {
+  grid-area: done; min-height: 44px; padding: 0 1.125rem;
+  display: flex; align-items: center; gap: .4rem; text-align: left;
+  border: 0; border-top: 1px solid var(--line); background: none;
+  color: var(--ink); font-size: .875rem; font-weight: 600; cursor: pointer;
+  transition: background var(--ease);
+}
+.done:hover { background: color-mix(in oklab, var(--warm) 8%, transparent); }
+.done.reopen { color: var(--muted); font-weight: 500; }
 
 /* floating add */
 .fab {
@@ -217,8 +211,8 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   #sheet { width: 100%; margin: auto auto 0; border-radius: 20px 20px 0 0; max-height: 90vh; }
 }
 
+.sheet-head { display: flex; justify-content: flex-end; padding: .5rem .5rem 0; }
 .sheet-close {
-  position: absolute; top: .625rem; right: .625rem; z-index: 1;
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; border-radius: 12px; background: none; color: var(--muted);
   font-size: 1.5rem; line-height: 1; cursor: pointer;
@@ -237,7 +231,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   background: var(--page); padding: .875rem 1rem; font: inherit; color: var(--ink);
   transition: border-color var(--ease);
 }
-.f-title { font-size: 1.125rem; font-weight: 600; padding-right: 3rem; }
+.f-title { font-size: 1.125rem; font-weight: 600; }
 .f-note { resize: vertical; min-height: 3.25rem; }
 .f-title:hover, .f-note:hover { border-color: color-mix(in oklab, var(--ink) 18%, var(--line)); }
 
@@ -279,6 +273,13 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   transition: background var(--ease);
 }
 .f-child:hover { background: color-mix(in oklab, var(--warm) 8%, transparent); }
+
+.f-add {
+  min-height: 48px; border: 1px solid var(--ink); border-radius: 12px; cursor: pointer;
+  background: var(--ink); color: #fff; font-size: .9375rem; font-weight: 600;
+  transition: background var(--ease);
+}
+.f-add:hover { background: color-mix(in oklab, var(--ink) 88%, var(--warm)); }
 
 .f-delete {
   margin-top: .25rem; min-height: 48px; border: 0; border-radius: 12px;

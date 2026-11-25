@@ -16,14 +16,25 @@ const h = (tag, className, text) => {
 const parentOf = (item) =>
   item.parent_id ? state.items.find((row) => row.id === item.parent_id) ?? null : null;
 
+function shortDate(iso) {
+  const date = new Date(iso);
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('en-AU', {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
 function cardElement(item) {
   const card = h('li', 'card');
   card.dataset.id = item.id;
-  if (item.done_at) card.classList.add('done');
-  if (item.progress) {
+  if (item.done_at) card.classList.add('is-done');
+  // Warmth comes only from steps that are finished, so adding a step leaves
+  // the card white and completing one warms it.
+  if (item.progress?.done) {
     const ratio = item.progress.done / item.progress.total;
-    card.style.setProperty('--p', ratio.toFixed(3));
-    card.style.setProperty('--tint', `${Math.round(8 + ratio * 16)}%`);
+    card.style.setProperty('--tint', `${Math.round(ratio * 14)}%`);
   }
 
   const body = h('div', 'body');
@@ -34,41 +45,35 @@ function cardElement(item) {
   if (item.note) body.append(h('p', 'note', item.note));
 
   const meta = h('div', 'meta');
-  if (item.progress) {
-    const bar = h('div', 'bar');
-    bar.setAttribute('aria-hidden', 'true');
-    bar.append(h('i'));
-    meta.append(bar, h('span', 'sr-only', `${item.progress.done} of ${item.progress.total} steps done`));
-  }
-
   const parent = parentOf(item);
   if (parent) {
     const chip = h('span', `chip${parent.done_at ? ' done-parent' : ''}`);
     chip.textContent = parent.done_at
-      ? `↳ done: ${parent.title}`
+      ? `↳ done ${shortDate(parent.done_at)}: ${parent.title}`
       : `↳ ${LABELS[parent.tier]} · ${parent.title}`;
     meta.append(chip);
   }
+  if (item.done_at && state.view === 'done') meta.append(h('span', 'chip', `Done ${shortDate(item.done_at)}`));
   if (meta.childNodes.length) body.append(meta);
 
   const actions = h('div', 'actions');
-  const check = h('button', 'check', item.done_at ? '↻' : '✓');
-  check.setAttribute('aria-label', item.done_at ? 'Reopen' : 'Mark done');
-  check.dataset.check = item.id;
-
   const edit = h('button', 'edit', '✎');
-  edit.setAttribute('aria-label', 'Edit card');
+  edit.setAttribute('aria-label', `Edit ${item.title}`);
   edit.dataset.edit = item.id;
-  actions.append(check, edit);
-
-  card.append(body, actions);
+  actions.append(edit);
 
   if (!item.done_at && item.tier !== 'today' && state.view === 'ladder') {
-    const addStep = h('button', 'add-step', '＋ Add a step');
-    addStep.dataset.step = item.id;
-    card.append(addStep);
+    const step = h('button', 'step', '＋');
+    step.setAttribute('aria-label', `Add a step under ${item.title}`);
+    step.dataset.step = item.id;
+    actions.append(step);
   }
 
+  const done = h('button', 'done', item.done_at ? '↻ Reopen' : '✓ Mark done');
+  done.dataset.done = item.id;
+  if (item.done_at) done.classList.add('reopen');
+
+  card.append(body, actions, done);
   return card;
 }
 
@@ -162,7 +167,7 @@ const ladder = document.querySelector('#ladder');
 ladder.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   const card = event.target.closest('.card');
-  if (button?.dataset.check) return toggleDone(button.dataset.check);
+  if (button?.dataset.done) return toggleDone(button.dataset.done);
   if (button?.dataset.step) return makeChild(button.dataset.step);
   if (button?.dataset.add) return openSheet({ mode: 'create', tier: button.dataset.add, lockTier: true });
   const id = button?.dataset.open ?? button?.dataset.edit ?? card?.dataset.id;

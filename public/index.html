@@ -23,7 +23,9 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <dialog id="sheet" aria-label="Card">
-  <button type="button" class="sheet-close" aria-label="Close">×</button>
+  <div class="sheet-head">
+    <button type="button" class="sheet-close" aria-label="Close">×</button>
+  </div>
   <div class="pane pane-main">
     <label class="sr-only" for="f-title">Title</label>
     <input id="f-title" class="f-title" placeholder="What needs to happen?" autocomplete="off">
@@ -42,6 +44,7 @@
 
     <button class="f-parent">Feeds into<span>Nothing yet</span></button>
     <button class="f-child">＋ Make child</button>
+    <button class="f-add" type="button">Add card</button>
     <button class="f-delete">Delete card</button>
   </div>
   <div class="pane pane-parent" hidden>
