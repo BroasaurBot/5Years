@@ -6,9 +6,16 @@ const json = (body, status = 200) =>
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
-const toClient = (item, items) => ({ ...item, progress: progressOf(item.id, items) });
+const shaped = async (items, user, sealer) => ({
+  items: await Promise.all(items.map((item) => toClient(item, items, user, sealer))),
+});
 
-const shaped = (items) => ({ items: items.map((item) => toClient(item, items)) });
+const toClient = async (item, items, user, sealer) => ({
+  ...item,
+  title: await sealer.open(item.title, `${user.id}:title`),
+  note: item.note === '' ? '' : await sealer.open(item.note, `${user.id}:note`),
+  progress: progressOf(item.id, items),
+});
 
 const failure = (result) =>
   result.reason === 'not-found'
@@ -31,59 +38,114 @@ async function readJson(request) {
   return body;
 }
 
-export function createApp(store) {
+const UNSAFE = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+
+function crossOrigin(request, url) {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== url.host;
+  } catch {
+    return true;
+  }
+}
+
+export function createApp(store, { sealer, identity } = {}) {
+  const sealTitle = (title, user) => sealer.seal(title, `${user.id}:title`);
+  const sealNote = (note, user) => (note === '' ? '' : sealer.seal(note, `${user.id}:note`));
+
+  async function signedInUser(who) {
+    const found = await store.findUser(who.email);
+    if (found) return found;
+    const user = {
+      id: crypto.randomUUID(),
+      email: who.email,
+      name: who.name,
+      created_at: new Date().toISOString(),
+    };
+    try {
+      await store.createUser(user);
+      return user;
+    } catch {
+      // Two first requests can race on the unique email; the row now exists.
+      return (await store.findUser(who.email)) ?? user;
+    }
+  }
+
   return {
     async handle(request) {
       const url = new URL(request.url);
-      const prefix = '/api/items/';
       if (!url.pathname.startsWith('/api/')) return null;
 
       try {
+        const who = await identity.identify(request);
+        if (!who) return json({ error: 'unauthenticated' }, 401);
+        if (!sealer) return json({ error: 'no-key' }, 500);
+        if (UNSAFE.has(request.method) && crossOrigin(request, url)) {
+          return json({ error: 'bad-origin' }, 403);
+        }
+
+        const user = await signedInUser(who);
+        const prefix = '/api/items/';
         const id = url.pathname.startsWith(prefix)
           ? decodeURIComponent(url.pathname.slice(prefix.length))
           : null;
 
+        if (url.pathname === '/api/me' && request.method === 'GET') {
+          return json({ email: user.email, name: user.name });
+        }
+
         if (url.pathname === '/api/items') {
-          if (request.method === 'GET') return json(shaped(await store.list()));
+          if (request.method === 'GET') return json(await shaped(await store.list(user.id), user, sealer));
           if (request.method === 'POST') {
-            const result = planCreate(await readJson(request), await store.list());
+            const result = planCreate(await readJson(request), await store.list(user.id));
             if (!result.ok) return failure(result);
-            await store.insert(result.item);
-            const items = await store.list();
-            // Return the new card itself: the client must not have to guess
-            // which entry in the list is the one it just made.
-            return json({ ...shaped(items), item: toClient(result.item, items) }, 201);
+            await store.insert(user.id, {
+              ...result.item,
+              title: await sealTitle(result.item.title, user),
+              note: await sealNote(result.item.note, user),
+            });
+            const items = await store.list(user.id);
+            // result.item is already plaintext: it is the shape the client gets,
+            // not the sealed row that was just inserted.
+            return json(
+              { ...(await shaped(items, user, sealer)), item: { ...result.item, progress: progressOf(result.item.id, items) } },
+              201,
+            );
           }
         }
 
         if (id !== null && request.method === 'PATCH') {
-          const result = planPatch(id, await readJson(request), await store.list());
+          const result = planPatch(id, await readJson(request), await store.list(user.id));
           if (!result.ok) return failure(result);
-          await store.update(id, result.fields);
-          return json(shaped(await store.list()));
+          const fields = { ...result.fields };
+          if ('title' in fields) fields.title = await sealTitle(fields.title, user);
+          if ('note' in fields) fields.note = await sealNote(fields.note, user);
+          await store.update(user.id, id, fields);
+          return json(await shaped(await store.list(user.id), user, sealer));
         }
 
         if (id !== null && request.method === 'DELETE') {
-          const items = await store.list();
+          const items = await store.list(user.id);
           if (!items.some((item) => item.id === id)) return json({ error: 'not-found' }, 404);
-          await store.remove(id);
-          return json(shaped(await store.list()));
+          await store.remove(user.id, id);
+          return json(await shaped(await store.list(user.id), user, sealer));
         }
 
         if (url.pathname === '/api/link' && request.method === 'POST') {
           const body = await readJson(request);
-          const result = planLink(body.a, body.b, await store.list());
+          const result = planLink(body.a, body.b, await store.list(user.id));
           if (!result.ok) return failure(result);
-          await store.link(result.childId, result.parentId);
-          return json(shaped(await store.list()));
+          await store.link(user.id, result.childId, result.parentId);
+          return json(await shaped(await store.list(user.id), user, sealer));
         }
 
         if (url.pathname === '/api/move' && request.method === 'POST') {
           const body = await readJson(request);
-          const result = planMove(body.id, body.tier, body.index, await store.list());
+          const result = planMove(body.id, body.tier, body.index, await store.list(user.id));
           if (!result.ok) return failure(result);
-          await store.move(body.id, result.tier, result.from, result.to, result.clearedParent);
-          return json(shaped(await store.list()));
+          await store.move(user.id, body.id, result.tier, result.from, result.to, result.clearedParent);
+          return json(await shaped(await store.list(user.id), user, sealer));
         }
 
         return json({ error: 'not-found' }, 404);
@@ -91,6 +153,7 @@ export function createApp(store) {
         if (error instanceof URIError) return json({ error: 'not-found' }, 404);
         if (error?.message === 'not-found') return json({ error: 'not-found' }, 404);
         if (error?.message === 'bad-json') return json({ error: 'bad-json' }, 400);
+        if (error?.message === 'sealed') return json({ error: 'sealed' }, 500);
         throw error;
       }
     },

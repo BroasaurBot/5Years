@@ -1,52 +1,71 @@
 import { rank } from '../src/rules.js';
 
-export function createFakeStore(seed = []) {
+export function createFakeStore(seed = [], users = []) {
   let rows = seed.map((row) => ({ ...row }));
-  const find = (id) => rows.find((row) => row.id === id);
+  const people = users.map((user) => ({ ...user }));
+  const find = (id, userId) => rows.find((row) => row.id === id && row.user_id === userId);
 
-  const place = (ids) => {
+  const place = (ids, userId) => {
     ids.forEach((id, position) => {
-      const row = find(id);
+      const row = find(id, userId);
       if (row) row.position = position;
     });
   };
 
   return {
-    async list() {
+    get users() {
+      return people;
+    },
+
+    async findUser(email) {
+      return people.find((user) => user.email === email) ?? null;
+    },
+
+    async createUser(user) {
+      if (people.some((row) => row.email === user.email)) throw new Error('exists');
+      people.push({ ...user });
+    },
+
+    async list(userId) {
       return rows
+        .filter((row) => row.user_id === userId)
         .map((row) => ({ ...row }))
         .sort((a, b) => rank(a.tier) - rank(b.tier) || a.position - b.position);
     },
 
-    async insert(item) {
-      if (find(item.id)) throw new Error('exists');
-      rows.push({ ...item });
+    async insert(userId, item) {
+      if (rows.some((row) => row.id === item.id)) throw new Error('exists');
+      rows.push({ ...item, user_id: userId });
     },
 
-    async update(id, fields) {
-      const row = find(id);
+    async update(userId, id, fields) {
+      const row = find(id, userId);
       if (!row) throw new Error('not-found');
       Object.assign(row, fields);
     },
 
-    async link(id, parentId) {
-      const row = find(id);
+    async remove(userId, id) {
+      const row = find(id, userId);
       if (!row) throw new Error('not-found');
-      row.parent_id = parentId;
+      for (const child of rows) {
+        if (child.parent_id === id && child.user_id === userId) child.parent_id = null;
+      }
+      rows = rows.filter((entry) => entry.id !== id);
     },
 
-    async remove(id) {
-      if (!find(id)) throw new Error('not-found');
-      rows = rows.filter((row) => row.id !== id).map((row) => (row.parent_id === id ? { ...row, parent_id: null } : row));
-    },
-
-    async move(id, tier, from, to, clearedParent) {
-      const row = find(id);
+    async move(userId, id, tier, from, to, clearedParent) {
+      const row = find(id, userId);
       if (!row) throw new Error('not-found');
       row.tier = tier;
       if (clearedParent) row.parent_id = null;
-      place(to);
-      place(from);
+      place(to, userId);
+      place(from, userId);
+    },
+
+    async link(userId, id, parentId) {
+      const row = find(id, userId);
+      if (!row) throw new Error('not-found');
+      row.parent_id = parentId;
     },
   };
 }
