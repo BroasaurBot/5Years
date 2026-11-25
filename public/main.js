@@ -1,4 +1,5 @@
 import { initDrag } from './drag.js';
+import { makeChild, openSheet, toggleDone } from './sheet.js';
 
 const TIERS = ['today', 'week', 'month', 'year', 'five'];
 const LABELS = { today: 'Today', week: 'This Week', month: 'This Month', year: 'This Year', five: '5 Years' };
@@ -111,6 +112,17 @@ function render() {
   }
 }
 
+function reasonText(error) {
+  if (error.reason === 'blocked-by-steps') {
+    const count = error.blockedBy ?? 1;
+    return `${count} ${count === 1 ? 'step is' : 'steps are'} in the way`;
+  }
+  if (error.reason === 'parent-not-higher') return 'That card is not in a higher row';
+  if (error.reason === 'parent-done') return 'That card is already done';
+  if (error.reason === 'not-found') return 'That card was deleted.';
+  return 'That did not save';
+}
+
 let toastTimer;
 function showToast(message) {
   const toast = document.getElementById('toast');
@@ -143,7 +155,22 @@ async function load() {
   render();
 }
 
-Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast });
-initDrag(document.querySelector('#ladder'));
+Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast, reasonText });
+
+const ladder = document.querySelector('#ladder');
+
+ladder.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  const card = event.target.closest('.card');
+  if (button?.dataset.check) return toggleDone(button.dataset.check);
+  if (button?.dataset.step) return makeChild(button.dataset.step);
+  if (button?.dataset.add) return openSheet({ mode: 'create', tier: button.dataset.add, lockTier: true });
+  const id = button?.dataset.open ?? button?.dataset.edit ?? card?.dataset.id;
+  if (id) openSheet({ id });
+});
+
+document.querySelector('#fab').addEventListener('click', () => openSheet({ mode: 'create', tier: 'today' }));
+
+initDrag(ladder);
 
 load().catch(() => showToast('Could not reach the ladder. Reload to try again.'));

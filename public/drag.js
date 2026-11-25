@@ -95,7 +95,7 @@ async function onUp(event) {
     window.state.items = data.items;
     window.render();
   } catch (error) {
-    window.showToast(reasonText(error));
+    window.showToast(window.reasonText(error));
     await window.load();
   }
 }
@@ -125,12 +125,4 @@ function swallowClick() {
   };
   document.addEventListener('click', swallow, { capture: true, once: true });
   setTimeout(() => document.removeEventListener('click', swallow, { capture: true }), 500);
-}
-
-function reasonText(error) {
-  if (error.reason === 'blocked-by-steps') {
-    const count = error.blockedBy ?? 1;
-    return `${count} ${count === 1 ? 'step is' : 'steps are'} in the way`;
-  }
-  return 'That move is not allowed';
 }
