@@ -99,8 +99,11 @@ editable here and nothing is hidden behind another screen:
 3. **Mark done** — primary button, directly under the note. With open
    descendants it reads `Mark done · 3 steps still open` and asks first. On a
    done card: `Reopen`.
-4. **Timeframe** — five-way row selector. The move is applied when the sheet
-   closes, so the card doesn't jump rows under your finger.
+4. **Timeframe** — five-way row selector, centred under a small `Timeframe`
+   label and of even width, because it is the one row on the sheet that reads as
+   a choice. It sits with *Feeds into* and *Make child* in one section behind a
+   hairline: what the card is above, where it sits below. The move is applied
+   when the sheet closes, so the card doesn't jump rows under your finger.
 5. **Feeds into** — the link search. Reads `Nothing yet` or the parent's
    title; opens a searchable list of every card in the *other* rows, grouped by
    row from tighter to longer, with `Nothing` at the top to unlink. The pick

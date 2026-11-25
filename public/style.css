@@ -222,8 +222,8 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 .sheet-close:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); }
 
 .pane {
-  display: flex; flex-direction: column; gap: .75rem;
-  padding: 1.25rem var(--pad) calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: .875rem;
+  padding: 1rem var(--pad) calc(1.5rem + env(safe-area-inset-bottom));
 }
 .pane[hidden] { display: none; }
 
@@ -232,7 +232,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   background: var(--page); padding: .875rem 1rem; font: inherit; color: var(--ink);
   transition: border-color var(--ease);
 }
-.f-title { font-size: 1.125rem; font-weight: 600; }
+.f-title { font-size: 1.1875rem; font-weight: 600; letter-spacing: -.01em; }
 .f-note { resize: vertical; min-height: 3.25rem; }
 .f-title:hover, .f-note:hover { border-color: color-mix(in oklab, var(--ink) 18%, var(--line)); }
 
@@ -244,9 +244,21 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 .f-done:hover { background: color-mix(in oklab, var(--ink) 88%, var(--warm)); }
 .f-done.is-reopen { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 
-.f-tier { display: flex; gap: .375rem; flex-wrap: wrap; }
+/* The timeframe pills are the one row on the sheet that reads as a choice, so
+   they sit centred, of even width, with the current one lit. */
+.f-section {
+  display: flex; flex-direction: column; gap: .5rem;
+  padding-top: 1rem; border-top: 1px solid var(--line);
+}
+.f-label {
+  margin: 0 0 .125rem; text-align: center;
+  color: var(--muted); font-size: .6875rem; font-weight: 600;
+  letter-spacing: .09em; text-transform: uppercase;
+}
+.f-tier { display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem; }
 .f-tier button {
-  min-height: 44px; padding: 0 .875rem; border-radius: 999px; cursor: pointer;
+  min-height: 44px; min-width: 4.5rem; padding: 0 .75rem; text-align: center;
+  border-radius: 999px; cursor: pointer;
   border: 1px solid var(--line); background: var(--surface); color: var(--muted);
   font-size: .875rem;
   transition: background var(--ease), border-color var(--ease), color var(--ease);
@@ -283,7 +295,8 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 .f-add:hover { background: color-mix(in oklab, var(--ink) 88%, var(--warm)); }
 
 .f-delete {
-  margin-top: .25rem; min-height: 48px; border: 0; border-radius: 12px;
+  margin-top: .25rem; min-height: 48px; padding-top: .5rem;
+  border: 0; border-top: 1px solid var(--line); border-radius: 0;
   background: none; color: var(--danger); font-size: .9375rem; cursor: pointer;
 }
 

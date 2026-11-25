@@ -35,16 +35,18 @@
 
     <button class="f-done">Mark done</button>
 
-    <div class="f-tier" role="group" aria-label="Timeframe">
-      <button data-tier="today" aria-pressed="false">Today</button>
-      <button data-tier="week" aria-pressed="false">This Week</button>
-      <button data-tier="month" aria-pressed="false">This Month</button>
-      <button data-tier="year" aria-pressed="false">This Year</button>
-      <button data-tier="five" aria-pressed="false">5 Years</button>
+    <div class="f-section">
+      <p class="f-label" id="f-tier-label">Timeframe</p>
+      <div class="f-tier" role="group" aria-labelledby="f-tier-label">
+        <button data-tier="today" aria-pressed="false">Today</button>
+        <button data-tier="week" aria-pressed="false">This Week</button>
+        <button data-tier="month" aria-pressed="false">This Month</button>
+        <button data-tier="year" aria-pressed="false">This Year</button>
+        <button data-tier="five" aria-pressed="false">5 Years</button>
+      </div>
+      <button class="f-parent">Feeds into<span>Nothing yet</span></button>
+      <button class="f-child">＋ Make child</button>
     </div>
-
-    <button class="f-parent">Feeds into<span>Nothing yet</span></button>
-    <button class="f-child">＋ Make child</button>
     <button class="f-add" type="button">Add card</button>
     <button class="f-delete">Delete card</button>
   </div>
