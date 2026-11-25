@@ -646,3 +646,13 @@ Four lines: what the app is, `npm run dev` for local, `npm run db:local` to appl
 git add wrangler.jsonc README.md
 git commit -m "Deploy behind Cloudflare Access"
 ```
+
+**How it went on 25 November 2026.** The owner kept the `workers.dev` hostname, so Step 3's
+custom domain was skipped: there is no route, and the worker answers on
+<https://5years.example.workers.dev>. The remote database was created with
+`npx wrangler d1 create 5years` (`00000000-0000-0000-0000-000000000000`) and Step 2's
+migration applied; create, done, delete and a static asset were exercised against it.
+Step 4 moved to the workers.dev switch instead of a self-hosted app: **Workers & Pages →
+5years → Settings → Domains & Routes → Enable Cloudflare Access**, because Access cannot
+name a hostname that is not in the owner's zone. That needs the owner's click — the
+wrangler login on this machine carries no Access scope.
