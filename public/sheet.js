@@ -17,6 +17,7 @@ const parentPane = sheet.querySelector('.pane-parent');
 const candidates = sheet.querySelector('.candidates');
 const search = sheet.querySelector('.f-search');
 const backButton = sheet.querySelector('.back');
+const closeButton = sheet.querySelector('.sheet-close');
 
 let editor = null;
 
@@ -316,6 +317,18 @@ deleteButton.addEventListener('click', async () => {
   } catch (error) {
     window.showToast(window.reasonText(error));
   }
+});
+
+closeButton.addEventListener('click', () => sheet.close());
+
+// A drag that starts inside the sheet and ends on the backdrop must not close it,
+// so only a press that began on the backdrop counts as tapping outside.
+let pressedBackdrop = false;
+sheet.addEventListener('pointerdown', (event) => {
+  pressedBackdrop = event.target === sheet;
+});
+sheet.addEventListener('click', (event) => {
+  if (pressedBackdrop && event.target === sheet) sheet.close();
 });
 
 sheet.addEventListener('close', () => {

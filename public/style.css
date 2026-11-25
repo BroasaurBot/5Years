@@ -204,6 +204,7 @@ dialog { border: 0; padding: 0; color: var(--ink); background: var(--surface); }
 dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px); }
 
 #sheet {
+  position: relative;
   width: min(560px, calc(100vw - 2rem));
   max-height: min(86vh, 760px);
   border-radius: 18px; overflow: auto;
@@ -212,6 +213,15 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 @media (max-width: 639px) {
   #sheet { width: 100%; margin: auto auto 0; border-radius: 20px 20px 0 0; max-height: 90vh; }
 }
+
+.sheet-close {
+  position: absolute; top: .625rem; right: .625rem; z-index: 1;
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: none; color: var(--muted);
+  font-size: 1.5rem; line-height: 1; cursor: pointer;
+  transition: color var(--ease), background var(--ease);
+}
+.sheet-close:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 7%, transparent); }
 
 .pane {
   display: flex; flex-direction: column; gap: .75rem;
@@ -224,7 +234,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   background: var(--page); padding: .875rem 1rem; font: inherit; color: var(--ink);
   transition: border-color var(--ease);
 }
-.f-title { font-size: 1.125rem; font-weight: 600; }
+.f-title { font-size: 1.125rem; font-weight: 600; padding-right: 3rem; }
 .f-note { resize: vertical; min-height: 3.25rem; }
 .f-title:hover, .f-note:hover { border-color: color-mix(in oklab, var(--ink) 18%, var(--line)); }
 
