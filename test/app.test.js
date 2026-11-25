@@ -17,7 +17,7 @@ const send = (method, body) => ({
   body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
-test('GET /api/items returns progress and ready', async () => {
+test('GET /api/items returns each card\'s progress', async () => {
   const store = createFakeStore([
     card('g', 'five'),
     card('m', 'month', { parent_id: 'g', done_at: '2026-01-02T00:00:00.000Z' }),
@@ -25,7 +25,6 @@ test('GET /api/items returns progress and ready', async () => {
   const body = await (await call(store, '/api/items')).json();
   const five = body.items.find((item) => item.id === 'g');
   assert.deepEqual(five.progress, { done: 1, total: 1 });
-  assert.equal(five.ready, true);
 });
 
 test('POST /api/items returns 201 and the whole list', async () => {
@@ -35,6 +34,8 @@ test('POST /api/items returns 201 and the whole list', async () => {
   const body = await response.json();
   assert.equal(body.items.length, 1);
   assert.match(body.items[0].id, /^[0-9a-f-]{36}$/);
+  assert.equal(body.item.id, body.items[0].id);
+  assert.deepEqual(body.item.progress, null);
 });
 
 test('POST /api/items with broken JSON returns 400 bad-json', async () => {
@@ -42,6 +43,30 @@ test('POST /api/items with broken JSON returns 400 bad-json', async () => {
   const response = await call(store, '/api/items', send('POST', '{"title":'));
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: 'bad-json' });
+});
+
+test('a body that is not sent as JSON is refused', async () => {
+  const store = createFakeStore();
+  const response = await call(store, '/api/items', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: JSON.stringify({ title: 'x', tier: 'today' }),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: 'bad-json' });
+  assert.equal((await store.list()).length, 0);
+});
+
+test('API responses are not cacheable', async () => {
+  const store = createFakeStore();
+  const response = await call(store, '/api/items');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('a malformed percent-escape is a 404, not a crash', async () => {
+  const store = createFakeStore();
+  const response = await call(store, '/api/items/%E0%A4%A');
+  assert.equal(response.status, 404);
 });
 
 test('POST /api/items with a same-row parent returns 422 parent-not-higher', async () => {
@@ -111,7 +136,7 @@ test('a write recomputes the parents progress', async () => {
   const body = await response.json();
   const year = body.items.find((item) => item.id === 'y');
   assert.equal(year.progress.done, 1);
-  assert.equal(year.ready, true);
+
 });
 
 test('a non-api path returns null', async () => {

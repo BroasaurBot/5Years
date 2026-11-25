@@ -1,13 +1,12 @@
-import { planCreate, planPatch, planLink, planMove, progressOf, isReady } from './rules.js';
+import { planCreate, planPatch, planLink, planMove, progressOf } from './rules.js';
 
 const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
 
-const toClient = (item, items) => ({
-  ...item,
-  progress: progressOf(item.id, items),
-  ready: isReady(item.id, items),
-});
+const toClient = (item, items) => ({ ...item, progress: progressOf(item.id, items) });
 
 const shaped = (items) => ({ items: items.map((item) => toClient(item, items)) });
 
@@ -17,6 +16,11 @@ const failure = (result) =>
     : json(result.blockedBy ? { error: result.reason, blockedBy: result.blockedBy } : { error: result.reason }, 422);
 
 async function readJson(request) {
+  // A cross-site form can post text/plain without a preflight; only a body that
+  // claims to be JSON is a body this API will act on.
+  if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) {
+    throw new Error('bad-json');
+  }
   let body;
   try {
     body = await request.json();
@@ -34,16 +38,21 @@ export function createApp(store) {
       const prefix = '/api/items/';
       if (!url.pathname.startsWith('/api/')) return null;
 
-      const id = url.pathname.startsWith(prefix) ? decodeURIComponent(url.pathname.slice(prefix.length)) : null;
-
       try {
+        const id = url.pathname.startsWith(prefix)
+          ? decodeURIComponent(url.pathname.slice(prefix.length))
+          : null;
+
         if (url.pathname === '/api/items') {
           if (request.method === 'GET') return json(shaped(await store.list()));
           if (request.method === 'POST') {
             const result = planCreate(await readJson(request), await store.list());
             if (!result.ok) return failure(result);
             await store.insert(result.item);
-            return json(shaped(await store.list()), 201);
+            const items = await store.list();
+            // Return the new card itself: the client must not have to guess
+            // which entry in the list is the one it just made.
+            return json({ ...shaped(items), item: toClient(result.item, items) }, 201);
           }
         }
 
@@ -79,6 +88,7 @@ export function createApp(store) {
 
         return json({ error: 'not-found' }, 404);
       } catch (error) {
+        if (error instanceof URIError) return json({ error: 'not-found' }, 404);
         if (error?.message === 'not-found') return json({ error: 'not-found' }, 404);
         if (error?.message === 'bad-json') return json({ error: 'bad-json' }, 400);
         throw error;

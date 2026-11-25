@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIERS, rank, descendants, progressOf, isReady, planCreate, planPatch, planLink, planMove,
+  TIERS, rank, descendants, progressOf, planCreate, planPatch, planLink, planMove,
 } from '../src/rules.js';
 
 const card = (id, tier, extra = {}) => ({
@@ -50,8 +50,30 @@ test('planPatch clears the parent when a card moves above it', () => {
   const items = [card('y', 'year'), card('m', 'month', { parent_id: 'y' })];
   const result = planPatch('m', { tier: 'five' }, items);
   assert.equal(result.ok, true);
-  assert.equal(result.clearedParent, true);
   assert.equal(result.fields.parent_id, null);
+  assert.equal(result.fields.position, 0);
+});
+
+test('planPatch lands a moved card at the end of its new row', () => {
+  const items = [
+    card('a', 'week', { position: 0 }),
+    card('b', 'week', { position: 1 }),
+    card('m', 'month', { position: 7 }),
+  ];
+  const result = planPatch('m', { tier: 'week' }, items);
+  assert.equal(result.fields.position, 2);
+});
+
+test('planPatch rejects a completion date that is not a date', () => {
+  const items = [card('m', 'month')];
+  assert.deepEqual(planPatch('m', { done_at: 'yesterday' }, items), { ok: false, reason: 'bad-date' });
+  assert.equal(planPatch('m', { done_at: '2026-11-25T00:00:00.000Z' }, items).fields.done_at, '2026-11-25T00:00:00.000Z');
+});
+
+test('descendants survives a cycle instead of looping forever', () => {
+  const items = [card('a', 'month', { parent_id: 'b' }), card('b', 'week', { parent_id: 'a' })];
+  assert.deepEqual(descendants('a', items).map((item) => item.id), ['b']);
+  assert.deepEqual(descendants('b', items).map((item) => item.id), ['a']);
 });
 
 test('planPatch refuses to demote past its own steps', () => {
@@ -105,18 +127,7 @@ test('progressOf is null for a leaf', () => {
   assert.equal(progressOf('leaf', [card('leaf', 'today')]), null);
 });
 
-test('isReady needs descendants, all done', () => {
-  const base = [
-    card('g', 'five'), card('y', 'year', { parent_id: 'g' }),
-    card('m1', 'month', { parent_id: 'y', done_at: '2026-01-02T00:00:00.000Z' }),
-    card('m2', 'month', { parent_id: 'y' }),
-  ];
-  assert.equal(isReady('leaf', [card('leaf', 'today')]), false);
-  assert.equal(isReady('g', base), false);
-  const finished = base.map((i) =>
-    i.id === 'm2' || i.id === 'y' ? { ...i, done_at: '2026-01-03T00:00:00.000Z' } : i);
-  assert.equal(isReady('g', finished), true);
-});
+
 
 test('planMove inserts at the index and closes the gap', () => {
   const items = ['a', 'b', 'c', 'd'].map((id, position) => card(id, 'today', { position }));

@@ -13,9 +13,14 @@ export function descendants(id, items) {
     children.get(item.parent_id).push(item);
   }
   const out = [];
+  const seen = new Set([id]);
   const queue = [...(children.get(id) ?? [])];
   while (queue.length) {
     const item = queue.shift();
+    // A cycle cannot be written through the API, but a hand-edited row should
+    // not make every GET spin to the CPU limit.
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
     out.push(item);
     queue.push(...(children.get(item.id) ?? []));
   }
@@ -26,11 +31,6 @@ export function progressOf(id, items) {
   const all = descendants(id, items);
   if (all.length === 0) return null;
   return { done: all.filter((item) => item.done_at !== null).length, total: all.length };
-}
-
-export function isReady(id, items) {
-  const progress = progressOf(id, items);
-  return progress !== null && progress.done === progress.total;
 }
 
 function parentError(parentId, tier, items) {
@@ -74,7 +74,6 @@ export function planPatch(id, patch, items) {
   if (!item) return { ok: false, reason: 'not-found' };
 
   const fields = {};
-  let clearedParent = false;
 
   if ('title' in patch) {
     const title = typeof patch.title === 'string' ? patch.title.trim() : '';
@@ -91,10 +90,12 @@ export function planPatch(id, patch, items) {
     if (blockedBy > 0) return { ok: false, reason: 'blocked-by-steps', blockedBy };
 
     fields.tier = tier;
+    // Land at the end of the new row: the old position means nothing there, and
+    // a duplicate would leave the row sorted two different ways.
+    fields.position = endOfRow(items, tier, id);
     const parent = items.find((row) => row.id === item.parent_id);
     if (item.parent_id !== null && (!parent || rank(parent.tier) <= rank(tier))) {
       fields.parent_id = null;
-      clearedParent = true;
     }
   }
 
@@ -103,12 +104,13 @@ export function planPatch(id, patch, items) {
     const reason = parentError(parent_id, tier, items);
     if (reason) return { ok: false, reason };
     fields.parent_id = parent_id;
-    clearedParent = false;
   }
 
   if ('done_at' in patch) {
     const done_at = patch.done_at ?? null;
-    if (done_at !== null && typeof done_at !== 'string') return { ok: false, reason: 'bad-json' };
+    if (done_at !== null && (typeof done_at !== 'string' || Number.isNaN(Date.parse(done_at)))) {
+      return { ok: false, reason: 'bad-date' };
+    }
     if (done_at !== null) {
       fields.done_at = done_at;
     } else if (item.done_at !== null) {
@@ -117,7 +119,7 @@ export function planPatch(id, patch, items) {
     }
   }
 
-  return { ok: true, fields, clearedParent };
+  return { ok: true, fields };
 }
 
 // Linking takes no direction from the caller: the strictly longer timeframe

@@ -1,7 +1,14 @@
 export function createStore(db) {
   return {
     async list() {
-      const { results } = await db.prepare('SELECT * FROM items ORDER BY tier, position').all();
+      // Ladder order, so the response means the same order the board shows.
+      const { results } = await db
+        .prepare(
+          `SELECT * FROM items ORDER BY
+             CASE tier WHEN 'today' THEN 0 WHEN 'week' THEN 1 WHEN 'month' THEN 2 WHEN 'year' THEN 3 ELSE 4 END,
+             position`,
+        )
+        .all();
       return results;
     },
 
