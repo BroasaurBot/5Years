@@ -63,6 +63,9 @@ button { font: inherit; color: inherit; }
 .ladder { padding: .25rem 0 7.5rem; display: grid; gap: clamp(1.5rem, 3.5vw, 2.25rem); }
 
 .row { min-width: 0; }
+/* Alternate bands so the eye can tell which of the five rows it is in;
+   light enough that a white card still reads as the raised surface. */
+.row:nth-child(odd) { background: color-mix(in oklab, var(--ink) 5%, var(--page)); }
 
 .row-head {
   display: flex; align-items: center; justify-content: space-between;
