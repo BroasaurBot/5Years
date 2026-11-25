@@ -28,7 +28,9 @@ const find = (id) => items().find((item) => item.id === id) ?? null;
 const rank = (tier) => window.TIERS.indexOf(tier);
 const tierOf = () => editor.pendingTier ?? editor.tier;
 
-export function openSheet({ id = null, mode = 'edit', tier = 'today', parentId = null, lockTier = false } = {}) {
+export function openSheet({
+  id = null, mode = 'edit', tier = 'today', parentId = null, lockTier = false, backToLadder = false,
+} = {}) {
   const item = id ? find(id) : null;
   editor = {
     mode: item ? 'edit' : mode,
@@ -37,6 +39,7 @@ export function openSheet({ id = null, mode = 'edit', tier = 'today', parentId =
     parentId: item ? item.parent_id : parentId,
     pendingTier: null,
     lockTier: !item && lockTier,
+    backToLadder,
   };
   titleInput.value = item?.title ?? '';
   noteInput.value = item?.note ?? '';
@@ -50,7 +53,7 @@ export function openSheet({ id = null, mode = 'edit', tier = 'today', parentId =
 
 export function openLink(id) {
   if (!find(id)) return;
-  openSheet({ id });
+  openSheet({ id, backToLadder: true });
   showParentPane();
 }
 
@@ -179,6 +182,13 @@ async function chooseParent(id) {
       : { method: 'PATCH', body: { parent_id: null } };
     window.state.items = (await window.request(path, init)).items;
     window.render();
+    // Linked from the card face: the search was the whole point, so go back to
+    // the ladder rather than landing in the card's own sheet.
+    if (editor.backToLadder) {
+      sheet.close();
+      window.showToast(id ? 'Linked.' : 'Unlinked.');
+      return;
+    }
     paint();
     window.showToast(id ? 'Linked.' : 'Unlinked.');
   } catch (error) {
