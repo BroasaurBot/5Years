@@ -1,0 +1,149 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  TIERS, rank, descendants, progressOf, isReady, planCreate, planPatch, planMove,
+} from '../src/rules.js';
+
+const card = (id, tier, extra = {}) => ({
+  id, title: id, note: '', tier, position: 0,
+  parent_id: null, done_at: null, created_at: '2026-01-01T00:00:00.000Z', ...extra,
+});
+
+test('TIERS is the ladder, tightest first', () => {
+  assert.deepEqual(TIERS, ['today', 'week', 'month', 'year', 'five']);
+});
+
+test('rank counts from today and rejects nonsense', () => {
+  assert.equal(rank('five'), 4);
+  assert.equal(rank('decade'), -1);
+});
+
+test('planCreate rejects an unknown tier', () => {
+  assert.deepEqual(planCreate({ title: 'x', tier: 'decade' }, []), { ok: false, reason: 'unknown-tier' });
+});
+
+test('planCreate rejects a whitespace-only title', () => {
+  assert.equal(planCreate({ title: '   ', tier: 'today' }, []).reason, 'title-empty');
+});
+
+test('planCreate allows a card with no parent', () => {
+  const result = planCreate({ title: 'Apply', tier: 'today' }, []);
+  assert.equal(result.ok, true);
+  assert.equal(result.item.parent_id, null);
+});
+
+test('planCreate appends to the end of its row', () => {
+  const items = [card('a', 'today', { position: 0 }), card('b', 'today', { position: 3 })];
+  assert.equal(planCreate({ title: 'new', tier: 'today' }, items).item.position, 4);
+});
+
+test('planCreate rejects a missing parent', () => {
+  assert.equal(planCreate({ title: 'x', tier: 'week', parent_id: 'nope' }, []).reason, 'parent-missing');
+});
+
+test('planCreate rejects a parent in the same row', () => {
+  const items = [card('m', 'month')];
+  assert.equal(planCreate({ title: 'x', tier: 'month', parent_id: 'm' }, items).reason, 'parent-not-higher');
+});
+
+test('planPatch clears the parent when a card moves above it', () => {
+  const items = [card('y', 'year'), card('m', 'month', { parent_id: 'y' })];
+  const result = planPatch('m', { tier: 'five' }, items);
+  assert.equal(result.ok, true);
+  assert.equal(result.clearedParent, true);
+  assert.equal(result.fields.parent_id, null);
+});
+
+test('planPatch refuses to demote past its own steps', () => {
+  const items = [card('y', 'year'), card('m1', 'month', { parent_id: 'y' }), card('m2', 'month', { parent_id: 'y' })];
+  assert.deepEqual(planPatch('y', { tier: 'week' }, items), { ok: false, reason: 'blocked-by-steps', blockedBy: 2 });
+});
+
+test('planPatch rejects linking to a done parent', () => {
+  const items = [card('y', 'year', { done_at: '2026-01-02T00:00:00.000Z' }), card('m', 'month')];
+  assert.equal(planPatch('m', { parent_id: 'y' }, items).reason, 'parent-done');
+});
+
+test('planPatch leaves a repeated completion alone', () => {
+  const done = '2026-01-02T00:00:00.000Z';
+  const items = [card('a', 'today', { done_at: done })];
+  const result = planPatch('a', { done_at: done }, items);
+  assert.equal(result.ok, true);
+  assert.equal(result.fields.done_at, done);
+});
+
+test('descendants reach two rows down and never include the card', () => {
+  const items = [
+    card('g', 'five'), card('y', 'year', { parent_id: 'g' }),
+    card('m1', 'month', { parent_id: 'y' }), card('m2', 'month', { parent_id: 'y' }),
+  ];
+  const ids = descendants('g', items).map((i) => i.id).sort();
+  assert.deepEqual(ids, ['m1', 'm2', 'y']);
+});
+
+test('progressOf counts every descendant', () => {
+  const items = [
+    card('g', 'five'), card('y', 'year', { parent_id: 'g' }),
+    card('m1', 'month', { parent_id: 'y', done_at: '2026-01-02T00:00:00.000Z' }),
+    card('m2', 'month', { parent_id: 'y' }),
+  ];
+  assert.deepEqual(progressOf('g', items), { done: 1, total: 3 });
+});
+
+test('progressOf keeps completed descendants counted', () => {
+  const items = [
+    card('g', 'five'), card('y', 'year', { parent_id: 'g' }),
+    card('m1', 'month', { parent_id: 'y', done_at: '2026-01-02T00:00:00.000Z' }),
+    card('m2', 'month', { parent_id: 'y' }),
+  ];
+  assert.deepEqual(progressOf('y', items), { done: 1, total: 2 });
+  const all = items.map((i) => (i.id === 'm2' ? { ...i, done_at: '2026-01-03T00:00:00.000Z' } : i));
+  assert.deepEqual(progressOf('g', all), { done: 2, total: 3 });
+});
+
+test('progressOf is null for a leaf', () => {
+  assert.equal(progressOf('leaf', [card('leaf', 'today')]), null);
+});
+
+test('isReady needs descendants, all done', () => {
+  const base = [
+    card('g', 'five'), card('y', 'year', { parent_id: 'g' }),
+    card('m1', 'month', { parent_id: 'y', done_at: '2026-01-02T00:00:00.000Z' }),
+    card('m2', 'month', { parent_id: 'y' }),
+  ];
+  assert.equal(isReady('leaf', [card('leaf', 'today')]), false);
+  assert.equal(isReady('g', base), false);
+  const finished = base.map((i) =>
+    i.id === 'm2' || i.id === 'y' ? { ...i, done_at: '2026-01-03T00:00:00.000Z' } : i);
+  assert.equal(isReady('g', finished), true);
+});
+
+test('planMove inserts at the index and closes the gap', () => {
+  const items = ['a', 'b', 'c', 'd'].map((id, position) => card(id, 'today', { position }));
+  const result = planMove('d', 'today', 1, items);
+  assert.equal(result.tier, 'today');
+  assert.deepEqual(result.to, ['a', 'd', 'b', 'c']);
+  assert.equal(result.from, result.to);
+});
+
+test('planMove across rows renumbers both', () => {
+  const items = [card('a', 'today', { position: 0 }), card('b', 'today', { position: 1 }), card('w', 'week', { position: 0 })];
+  const result = planMove('a', 'week', 1, items);
+  assert.equal(result.tier, 'week');
+  assert.deepEqual(result.from, ['b']);
+  assert.deepEqual(result.to, ['w', 'a']);
+});
+
+test('planPatch appends to the end of the row on reopen', () => {
+  const items = [
+    card('a', 'today', { position: 0, done_at: '2026-01-02T00:00:00.000Z' }),
+    card('b', 'today', { position: 1 }),
+    card('c', 'today', { position: 2 }),
+  ];
+  assert.equal(planPatch('a', { done_at: null }, items).fields.position, 3);
+});
+
+test('planMove clamps an index past the end', () => {
+  const items = [card('a', 'today', { position: 0 }), card('b', 'today', { position: 1 })];
+  assert.deepEqual(planMove('a', 'today', 99, items).to, ['b', 'a']);
+});
