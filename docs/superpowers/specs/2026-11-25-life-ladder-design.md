@@ -46,9 +46,8 @@ optional short note. Every row scrolls horizontally when it overflows.
   card's surface, and only finished steps warm it (adding a step changes
   nothing), so the tint means "work behind this has closed", not "this has
   children". It tops out at 14%, faint enough to keep white the dominant card.
-- A parent is flagged *ready* when it has at least one descendant and all of
-  them are done — a small badge, nothing more. Never completed automatically.
-  A card with no descendants, or none finished, stays white.
+- A card is never completed automatically: finishing every step leaves the
+  parent to you. A card with no descendants, or none finished, stays white.
 - Completing a card that still has open descendants asks first ("3 steps still
   open"). If you go ahead, the card lands in Done and its open children render a
   muted `↳ done 25 Nov: <parent title>` chip on the card face, so the date a
@@ -68,26 +67,32 @@ optional short note. Every row scrolls horizontally when it overflows.
 
 ## The card
 
-Same three things at every width: **title**, **note**, **done button**.
+Title, note, a full-width done button, and two corner buttons.
 
 ```
-┌─────────────────────────────────┬────┐
-│ Sort out the visa             ✎ │ ✓  │  ← ✓ marks done without opening anything
-│ Passport expires in June        │    │  ← clamped to two lines, wraps on mobile
-│ ▓▓▓▓▓▓░░░░  ↳ This Year          │    │  ← progress + parent chip, only if present
-└─────────────────────────────────┴────┘
+┌──────────────────────────────────┬───┐
+│ Renew the passport            ✎  │ ⛓ │  ← ✎ edit, ⛓ link, both 44px targets
+│ Expires in June                  │   │  ← clamped to two lines, three on a phone
+│ ↳ This Year · Sort out the visa  │   │  ← parent chip, only when there is one
+├──────────────────────────────────┴───┤
+│ ✓ Mark done                          │  ← the widest control: the daily action
+└──────────────────────────────────────┘
 ```
 
-- **`✓`** marks the card done on the spot. With open descendants it asks first
-  (`3 steps still open`). On a done card it becomes `↻` to reopen.
-- **Everything else** opens the sheet. Anything on the card that isn't the
-  check, so a mis-aimed tap lands on the sheet rather than completing the wrong
-  thing.
-- **`✎`** is the keyboard/screen-reader path to the sheet, small in the corner.
+- **`✓ Mark done`** is a bar across the foot of the card, because completing is
+  what gets done every day and a strip of small icons made it the smallest thing
+  on the card. With open descendants it asks first (`3 steps still open`); on a
+  done card it reads `↻ Reopen`.
+- **`✎` edit** and the **chain link** icon are 44px circles in the top-right
+  corner. Everything else on the card opens the sheet.
+- **No progress bar.** The ratio shows as warmth in the surface, and only
+  finished steps warm it, to a maximum of 14%.
+- **Parent chip** reads `↳ This Week · <title>`, or `↳ done 25 Nov: <title>`
+  once the parent is complete. It ellipses before the title does.
 - **Drag by the body**: nothing counts as a drag until the pointer moves 6px,
-  so a click or tap never turns into a nudge.
-- Progress bar and parent chip (`↳ This Year: research job`) show where the
-  width allows; on a narrow card the chip shrinks to `↳`.
+  so a click or tap never turns into a nudge. Touch pointers never drag at all —
+  a finger is left to the browser's own scrolling, and the sheet is the touch
+  path for moving a card.
 
 ## The card sheet
 
@@ -146,9 +151,12 @@ illustration, no gradient, no second accent, no progress bar.
 ## Views
 
 1. **Ladder** — all five rows, plus a `+` on each and a floating `＋` for
-   adding from anywhere. One responsive layout: on a phone the same five rows
-   stack, Today and This Week first, which is already the phone view. No separate
-   mobile screen, no mode toggle.
+   adding from anywhere. Two layouts, switched by one `▥`/`▤` button in the
+   bottom-left corner: **rows** (Today first, each row a horizontal tray — the
+   phone default) and **columns** (Today's column on the left, each column
+   scrolling on its own, for a wide screen). The choice lives in localStorage,
+   so it is per device: a phone and a laptop can show different layouts. There is
+   no separate mobile screen.
 2. **Done** — everything with a completion date, grouped by row, newest first,
    with a restore that appends the card to the end of its row and re-links it
    **only if** the old parent still exists, is still in a higher row, and is not

@@ -10,7 +10,7 @@ the steps under it are finished.
 ```bash
 npm install
 npm run dev        # http://localhost:8787
-npm test           # 37 tests, no network needed
+npm test           # 52 tests, no network needed
 npm run db:local   # apply migrations/0001_init.sql to the local D1 database
 ```
 
@@ -24,9 +24,12 @@ npm run deploy      # worker + assets
 ```
 
 Live at <https://5years.example.workers.dev>, backed by the D1 database `5years`
-(`00000000-0000-0000-0000-000000000000`). To keep it private, enable Cloudflare Access
-on it in the dashboard: **Workers & Pages → 5years → Settings → Domains & Routes →
-Enable Cloudflare Access**, then set the only allowed email.
+(`00000000-0000-0000-0000-000000000000`).
+
+**Access is the only lock.** The app has no accounts and no auth code: Cloudflare Access
+sits in front of the Worker and admits one email by one-time PIN. It is configured under
+**Workers & Pages → 5years → Settings → Domains & Routes → Cloudflare Access**. If that
+policy is ever removed, every card and every write is open to anyone who knows the URL.
 
 ## How it is built
 
