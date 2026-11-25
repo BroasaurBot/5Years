@@ -96,7 +96,7 @@ function rowElement(tier) {
   const list = h('ol', 'cards');
   list.dataset.tier = tier;
   list.setAttribute('aria-label', `${LABELS[tier]} cards`);
-  if (cards.length === 0) list.append(h('li', 'empty', 'Nothing yet'));
+  if (cards.length === 0) list.append(h('li', 'empty', state.view === 'done' ? 'Nothing done yet' : 'Nothing yet'));
   else cards.forEach((item) => list.append(cardElement(item)));
 
   section.append(head, list);
@@ -170,6 +170,13 @@ ladder.addEventListener('click', (event) => {
 });
 
 document.querySelector('#fab').addEventListener('click', () => openSheet({ mode: 'create', tier: 'today' }));
+
+for (const button of document.querySelectorAll('.view')) {
+  button.addEventListener('click', () => {
+    state.view = button.dataset.view;
+    render();
+  });
+}
 
 initDrag(ladder);
 
