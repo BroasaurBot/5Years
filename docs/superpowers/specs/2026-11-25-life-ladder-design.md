@@ -92,7 +92,12 @@ editable here and nothing is hidden behind another screen:
    title; opens a searchable list of every card in the higher rows (a This Month
    card may feed a This Year *or* a 5 Years card), grouped by row, with `Nothing`
    at the top to unlink.
-6. **`↓ Delete card`** — bottom, quiet until hovered, its own confirm.
+6. **`＋ Make child`** — the fast path for building the ladder downwards, and
+   the one that works on a phone: open *This Month* on the train, tap *Make
+   child*, and you are in a blank new card already fed into it, one row lower.
+   Same sheet as creating from scratch, so there is nothing new to learn; hidden
+   on Today cards, which have no row below.
+7. **`↓ Delete card`** — bottom, quiet until hovered, its own confirm.
 
 Edits save as you leave each field, and the row change on close, so there's no
 Save button and nothing is lost by closing.
@@ -107,6 +112,15 @@ Save button and nothing is lost by closing.
 
 Either way: **Delete is hidden**, there's no id to delete yet. *Mark done* is
 there from the start, which makes logging something you just did one action.
+
+## Look
+
+White, roomy, and quiet. A near-white page, white cards, and one warm accent
+used only for progress: a card with steps glows faintly warmer as they close.
+Nothing else is coloured except `Delete`, which is the only red in the app.
+Generous padding throughout (`clamp(1rem, 4vw, 1.75rem)`) so nothing is crammed
+against an edge on a phone, tinted card surfaces so the accent reads as warmth
+rather than a highlight, and no illustration, no gradient, no second accent.
 
 ## Views
 
