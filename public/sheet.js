@@ -42,8 +42,9 @@ export function openSheet({ id = null, mode = 'edit', tier = 'today', parentId =
   showMain();
   paint();
   sheet.scrollTop = 0;
+  // No focus on the title: on a phone that pops the keyboard over the sheet
+  // before you have read what is in it. showModal() focuses the close button.
   if (!sheet.open) sheet.showModal();
-  titleInput.focus();
 }
 
 export function makeChild(id) {
