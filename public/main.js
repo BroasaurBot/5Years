@@ -210,6 +210,16 @@ async function request(path, init = {}) {
     headers: init.body ? { 'content-type': 'application/json' } : undefined,
     body: init.body ? JSON.stringify(init.body) : undefined,
   });
+  // An expired Access session answers 401; Access is the only way back in, so
+  // ask it once. The flag stops a reload loop if Access is not in front at all.
+  if (response.status === 401) {
+    if (!sessionStorage.getItem(RELOADED)) {
+      sessionStorage.setItem(RELOADED, '1');
+      location.reload();
+    } else {
+      showToast('Please sign in again.');
+    }
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(data.error ?? 'request-failed');
@@ -224,7 +234,22 @@ async function request(path, init = {}) {
 async function load() {
   const data = await request('/api/items');
   state.items = data.items;
+  sessionStorage.removeItem(RELOADED);
   render();
+}
+
+// The welcome: a name is enough, and the address stays in the tooltip.
+async function showWho() {
+  try {
+    const me = await request('/api/me');
+    const who = document.getElementById('who');
+    who.textContent = me.name;
+    who.title = `Signed in as ${me.email}`;
+    who.setAttribute('aria-label', `Signed in as ${me.email}`);
+    who.hidden = false;
+  } catch {
+    // The board already reports what went wrong; the name is not worth a second toast.
+  }
 }
 
 Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast, reasonText });
@@ -279,6 +304,8 @@ layoutButton.addEventListener('click', () => {
   }
 });
 
+const RELOADED = '5years.reloaded';
+
 applyLayout(savedLayout());
 
 for (const dialog of document.querySelectorAll('dialog')) {
@@ -287,4 +314,6 @@ for (const dialog of document.querySelectorAll('dialog')) {
 
 initDrag(ladder);
 
-load().catch(() => showToast('Could not reach the ladder. Reload to try again.'));
+load()
+  .then(showWho)
+  .catch(() => showToast('Could not reach the ladder. Reload to try again.'));

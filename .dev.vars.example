@@ -1,0 +1,7 @@
+# Copy to .dev.vars (gitignored) for `npm run dev`.
+# Identity on this machine only; there is no such fallback once deployed.
+LOCAL_USER=you@example.com
+
+# 32 random bytes, base64. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+DATA_KEY=

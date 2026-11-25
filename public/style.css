@@ -47,6 +47,12 @@ button { font: inherit; color: inherit; }
   font-weight: 600; letter-spacing: -.03em;
 }
 .dot { color: var(--warm); }
+.who {
+  margin-right: auto; padding-left: .1rem;
+  color: var(--muted); font-size: .875rem; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 639px) { .who { display: none; } }
 
 .views {
   display: flex; gap: 2px; padding: 3px;
