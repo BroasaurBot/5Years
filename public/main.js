@@ -125,9 +125,49 @@ function rowElement(tier) {
   return section;
 }
 
+// The board is rebuilt on every write, so note where the eye and the keyboard
+// were before the DOM goes away, and put them back afterwards.
+function focusKeyOf(element) {
+  if (!element || !ladder.contains(element)) return null;
+  for (const key of ['open', 'done', 'edit', 'link', 'step', 'add']) {
+    if (element.dataset[key]) {
+      return { key, id: element.dataset[key], tier: element.closest('.row')?.dataset.tier ?? null };
+    }
+  }
+  return null;
+}
+
 function render() {
   const ladder = document.getElementById('ladder');
+  const focus = focusKeyOf(document.activeElement);
+  const scrolls = new Map(
+    [...ladder.querySelectorAll('.cards')].map((list) => [list.dataset.tier, {
+      left: list.scrollLeft,
+      top: list.scrollTop,
+    }]),
+  );
+  const sideways = ladder.scrollLeft;
+
   ladder.replaceChildren(...TIERS.map(rowElement));
+
+  for (const list of ladder.querySelectorAll('.cards')) {
+    const saved = scrolls.get(list.dataset.tier);
+    if (!saved) continue;
+    list.scrollLeft = saved.left;
+    list.scrollTop = saved.top;
+  }
+  if (sideways) ladder.scrollLeft = sideways;
+
+  if (focus) {
+    const next = ladder.querySelector(`[data-${focus.key}="${CSS.escape(focus.id)}"]`);
+    if (next) next.focus({ preventScroll: true });
+    // The card just left the board (it was marked done), so keep the keyboard
+    // in the row it came from rather than dropping it on the page body.
+    else if (focus.tier && focus.key !== 'add') {
+      ladder.querySelector(`.row[data-tier="${focus.tier}"] .add`)?.focus({ preventScroll: true });
+    }
+  }
+
   document.getElementById('fab').hidden = state.view !== 'ladder';
   for (const button of document.querySelectorAll('.view')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));

@@ -3,7 +3,7 @@
  * shortcut: touch drag is not supported — rows and columns both scroll, so the
  * browser owns the pan. The sheet's Make child is the mobile path.
  */
-const INTERACTIVE = '.done, .edit, .link, .title, .add, .view, .fab, .back';
+const INTERACTIVE = '.done, .edit, .link, .title, .add';
 
 let drag = null;
 
@@ -54,7 +54,6 @@ function lift(event) {
   drag.ghost.className = 'card ghost';
   drag.ghost.removeAttribute('data-id');
   drag.ghost.style.width = `${rect.width}px`;
-  drag.ghost.style.setProperty('--p', card.style.getPropertyValue('--p'));
   drag.ghost.style.setProperty('--tint', card.style.getPropertyValue('--tint'));
   document.body.append(drag.ghost);
   card.classList.add('dragging');

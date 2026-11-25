@@ -22,6 +22,8 @@ const backButton = sheet.querySelector('.back');
 const closeButton = sheet.querySelector('.sheet-close');
 
 let editor = null;
+let opener = null;
+let saving = false;
 
 const items = () => window.state.items;
 const find = (id) => items().find((item) => item.id === id) ?? null;
@@ -32,6 +34,10 @@ export function openSheet({
   id = null, mode = 'edit', tier = 'today', parentId = null, lockTier = false, backToLadder = false,
 } = {}) {
   const item = id ? find(id) : null;
+  if (id && !item) {
+    window.showToast('That card was deleted.');
+    return;
+  }
   editor = {
     mode: item ? 'edit' : mode,
     id: item?.id ?? null,
@@ -48,7 +54,10 @@ export function openSheet({
   sheet.scrollTop = 0;
   // No focus on the title: on a phone that pops the keyboard over the sheet
   // before you have read what is in it. showModal() focuses the close button.
-  if (!sheet.open) sheet.showModal();
+  if (!sheet.open) {
+    opener = document.activeElement;
+    sheet.showModal();
+  }
 }
 
 export function openLink(id) {
@@ -69,7 +78,7 @@ export async function toggleDone(id) {
   const item = find(id);
   if (!item) return;
   if (!item.done_at) {
-    const open = openDescendants(id);
+    const open = openDescendants(item);
     if (open > 0) {
       const ok = await ask({
         title: 'Mark done?',
@@ -201,6 +210,8 @@ async function chooseParent(id) {
 async function save(patch) {
   if (!editor) return false;
   if (editor.mode === 'create') {
+    if (saving) return false;
+    saving = true;
     const body = {
       title: titleInput.value.trim(),
       note: noteInput.value,
@@ -210,9 +221,8 @@ async function save(patch) {
     };
     if (!body.title) return false;
     try {
-      const before = new Set(items().map((item) => item.id));
       const data = await window.request('/api/items', { method: 'POST', body });
-      const created = data.items.find((item) => !before.has(item.id));
+      const created = data.item;
       window.state.items = data.items;
       editor = { ...editor, mode: 'edit', id: created.id, tier: created.tier, lockTier: false };
       window.render();
@@ -221,6 +231,8 @@ async function save(patch) {
     } catch (error) {
       window.showToast(window.reasonText(error));
       return false;
+    } finally {
+      saving = false;
     }
   }
   try {
@@ -253,25 +265,16 @@ async function patchItem(id, patch) {
   }
 }
 
-function openDescendants(id) {
-  const all = items();
-  const seen = new Set([id]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const item of all) {
-      if (item.parent_id && seen.has(item.parent_id) && !seen.has(item.id)) {
-        seen.add(item.id);
-        grew = true;
-      }
-    }
-  }
-  seen.delete(id);
-  return all.filter((item) => seen.has(item.id) && !item.done_at).length;
+// The server already counts every descendant, so open steps are what its
+// progress leaves out -- no second walk over the graph on the client.
+function openDescendants(item) {
+  return item.progress ? item.progress.total - item.progress.done : 0;
 }
 
 function ask({ title, body, ok, danger = false }) {
   const dialog = document.getElementById('confirm');
+  // A second ask while one is open would throw, and its promise would never settle.
+  if (dialog.open) return Promise.resolve(false);
   dialog.querySelector('.c-title').textContent = title;
   dialog.querySelector('.c-body').textContent = body;
   const confirmButton = dialog.querySelector('.c-ok');
@@ -290,7 +293,8 @@ function ask({ title, body, ok, danger = false }) {
     dialog.querySelector('.c-cancel').addEventListener('click', () => finish(false), { once: true });
     dialog.addEventListener('close', () => finish(false), { once: true });
     dialog.showModal();
-    confirmButton.focus();
+    // Destructive confirms start on Cancel, so Enter cannot delete a card.
+    (danger ? dialog.querySelector('.c-cancel') : confirmButton).focus();
   });
 }
 
@@ -398,6 +402,18 @@ sheet.addEventListener('close', () => {
   const closing = editor;
   editor = null;
   showMain();
+  // The card may have been re-rendered while the sheet was open, so put the
+  // cursor back on it rather than letting focus fall to the page body. The
+  // browser's own restore runs after this event and lands on body when the
+  // opener has been replaced, so ours has to come after that.
+  // A programmatic open leaves the body focused, so that is not a place to return to.
+  const home = opener?.isConnected && opener !== document.body
+    ? opener
+    : closing?.id
+      ? document.querySelector(`[data-open="${CSS.escape(closing.id)}"]`)
+      : null;
+  opener = null;
+  setTimeout(() => home?.isConnected && home.focus({ preventScroll: true }), 0);
   if (closing?.id && closing.pendingTier && closing.pendingTier !== closing.tier) {
     patchItem(closing.id, { tier: closing.pendingTier });
   }

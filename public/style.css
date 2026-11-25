@@ -326,7 +326,6 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 }
 .candidates button:hover { background: color-mix(in oklab, var(--ink) 5%, transparent); }
 .candidates button[aria-current="true"] { color: var(--warm); }
-.candidates .tier { font-size: .75rem; color: var(--muted); }
 .candidates .nothing { font-weight: 500; }
 
 /* confirm */
