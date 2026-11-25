@@ -3,7 +3,7 @@
  * shortcut: touch drag is not supported — rows scroll horizontally, so the
  * browser cancels the pointer. The sheet's Make child is the mobile path.
  */
-const INTERACTIVE = '.done, .edit, .step, .title, .add, .view, .fab, .back';
+const INTERACTIVE = '.done, .edit, .link, .title, .add, .view, .fab, .back';
 
 let drag = null;
 

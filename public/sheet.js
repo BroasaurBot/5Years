@@ -1,7 +1,8 @@
 /*
- * The card sheet. Fields commit on blur, there is no Save button, and a
- * timeframe applies when the sheet closes so the card does not jump under
- * the finger mid-edit. A new card is created by the first field that commits.
+ * The card sheet. An existing card commits its fields on blur and applies a
+ * timeframe when the sheet closes, so the card does not jump under the finger.
+ * A new card writes nothing until "Add card": picking a parent or leaving the
+ * title must not create a card behind your back.
  */
 const sheet = document.getElementById('sheet');
 const titleInput = document.getElementById('f-title');
@@ -47,6 +48,12 @@ export function openSheet({ id = null, mode = 'edit', tier = 'today', parentId =
   if (!sheet.open) sheet.showModal();
 }
 
+export function openLink(id) {
+  if (!find(id)) return;
+  openSheet({ id });
+  showParentPane();
+}
+
 export function makeChild(id) {
   const item = find(id);
   if (!item) return;
@@ -72,6 +79,11 @@ export async function toggleDone(id) {
   await patchItem(id, { done_at: item.done_at ? null : new Date().toISOString() });
 }
 
+function currentParentId() {
+  if (!editor) return null;
+  return editor.id ? find(editor.id)?.parent_id ?? null : editor.parentId;
+}
+
 function paint() {
   if (!editor) return;
   const item = editor.id ? find(editor.id) : null;
@@ -88,8 +100,8 @@ function paint() {
   deleteButton.hidden = !item;
   addButton.hidden = Boolean(item);
   childButton.hidden = !item || tier === 'today';
-  const parent = editor.parentId ? find(editor.parentId) : null;
-  parentValue.textContent = parent ? parent.title : 'Nothing yet';
+  const parentId = currentParentId();
+  parentValue.textContent = parentId ? find(parentId)?.title ?? 'Nothing yet' : 'Nothing yet';
 }
 
 function showMain() {
@@ -109,23 +121,26 @@ function showParentPane() {
 function renderCandidates() {
   const query = search.value.trim().toLowerCase();
   const tier = tierOf();
-  const higher = items()
-    .filter((item) => rank(item.tier) > rank(tier) && !item.done_at && item.id !== editor.id)
+  const parentId = currentParentId();
+  const others = items()
+    .filter((item) => item.tier !== tier && !item.done_at && item.id !== editor.id)
     .filter((item) => item.title.toLowerCase().includes(query))
-    .sort((a, b) => rank(b.tier) - rank(a.tier) || a.position - b.position);
+    .sort((a, b) => rank(a.tier) - rank(b.tier) || a.position - b.position);
 
   const rows = [];
-  const nothing = document.createElement('li');
-  const nothingButton = document.createElement('button');
-  nothingButton.className = 'nothing';
-  nothingButton.dataset.parent = '';
-  nothingButton.textContent = 'Nothing — no link';
-  if (!editor.parentId) nothingButton.setAttribute('aria-current', 'true');
-  nothing.append(nothingButton);
-  rows.push(nothing);
+  if (editor.id) {
+    const nothing = document.createElement('li');
+    const nothingButton = document.createElement('button');
+    nothingButton.className = 'nothing';
+    nothingButton.dataset.parent = '';
+    nothingButton.textContent = 'Nothing — no link';
+    if (!parentId) nothingButton.setAttribute('aria-current', 'true');
+    nothing.append(nothingButton);
+    rows.push(nothing);
+  }
 
   let lastTier = null;
-  for (const item of higher) {
+  for (const item of others) {
     if (item.tier !== lastTier) {
       lastTier = item.tier;
       const head = document.createElement('li');
@@ -137,7 +152,7 @@ function renderCandidates() {
     const button = document.createElement('button');
     button.dataset.parent = item.id;
     button.textContent = item.title;
-    if (item.id === editor.parentId) button.setAttribute('aria-current', 'true');
+    if (item.id === parentId) button.setAttribute('aria-current', 'true');
     row.append(button);
     rows.push(row);
   }
@@ -146,12 +161,31 @@ function renderCandidates() {
 }
 
 async function chooseParent(id) {
-  if (!editor) return;
-  const changed = id !== editor.parentId;
-  editor.parentId = id;
+  if (!editor || id === currentParentId()) {
+    showMain();
+    return;
+  }
+  if (!editor.id) {
+    editor.parentId = id;
+    showMain();
+    paint();
+    return;
+  }
   showMain();
-  paint();
-  if (changed) await save({ parent_id: id });
+  try {
+    const path = id ? '/api/link' : `/api/items/${editor.id}`;
+    const init = id
+      ? { method: 'POST', body: { a: editor.id, b: id } }
+      : { method: 'PATCH', body: { parent_id: null } };
+    window.state.items = (await window.request(path, init)).items;
+    window.render();
+    paint();
+    window.showToast(id ? 'Linked.' : 'Unlinked.');
+  } catch (error) {
+    window.showToast(window.reasonText(error));
+    await window.load();
+    paint();
+  }
 }
 
 async function save(patch) {
@@ -256,7 +290,8 @@ titleInput.addEventListener('blur', () => {
     if (editor?.id) titleInput.value = find(editor.id)?.title ?? '';
     return;
   }
-  if (editor?.id && find(editor.id)?.title === title) return;
+  if (!editor?.id) return;
+  if (find(editor.id)?.title === title) return;
   save({ title });
 });
 

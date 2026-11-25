@@ -1,4 +1,4 @@
-import { planCreate, planPatch, planMove, progressOf, isReady } from './rules.js';
+import { planCreate, planPatch, planLink, planMove, progressOf, isReady } from './rules.js';
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -58,6 +58,14 @@ export function createApp(store) {
           const items = await store.list();
           if (!items.some((item) => item.id === id)) return json({ error: 'not-found' }, 404);
           await store.remove(id);
+          return json(shaped(await store.list()));
+        }
+
+        if (url.pathname === '/api/link' && request.method === 'POST') {
+          const body = await readJson(request);
+          const result = planLink(body.a, body.b, await store.list());
+          if (!result.ok) return failure(result);
+          await store.link(result.childId, result.parentId);
           return json(shaped(await store.list()));
         }
 

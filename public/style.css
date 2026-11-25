@@ -155,13 +155,14 @@ body.is-dragging .card { cursor: grabbing; }
   display: flex; flex-direction: column; align-items: center;
   padding: .375rem .375rem 0 0;
 }
-.edit, .step {
+.edit, .link {
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 0; border-radius: 50%; background: none; color: var(--muted);
   font-size: 1rem; cursor: pointer;
   transition: background var(--ease), color var(--ease);
 }
-.edit:hover, .step:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); color: var(--ink); }
+.edit:hover, .link:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); color: var(--ink); }
+.link svg { display: block; }
 
 /* Completion is the widest thing on the card: it is the one action taken daily. */
 .done {
@@ -287,6 +288,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 }
 
 /* parent picker */
+.parent-hint { margin: 0 .875rem .5rem; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
 .parent-head { display: flex; align-items: center; gap: .5rem; }
 .back {
   width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%;
@@ -350,7 +352,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   .card { flex: 0 0 160px; }
   .body { padding: .75rem 0 .5rem .875rem; }
   .title { font-size: .9375rem; -webkit-line-clamp: 3; padding: .75rem 0; margin: -.75rem 0; }
-  .card .note, .card .step, .card .chip:not(.date) { display: none; }
+  .card .note, .card .link, .card .chip:not(.date) { display: none; }
   .done { padding: 0 .75rem; font-size: .8125rem; }
   .row-head { min-height: 48px; }
 }

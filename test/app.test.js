@@ -124,3 +124,25 @@ test('POST /api/move above the parent unlinks the card', async () => {
   const body = await response.json();
   assert.equal(body.items.find((item) => item.id === 'w').parent_id, null);
 });
+
+test('POST /api/link makes the tighter card the child', async () => {
+  const store = createFakeStore([card('t', 'today'), card('f', 'five')]);
+  const res = await call(store, '/api/link', send('POST', { a: 'f', b: 't' }));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.items.find((item) => item.id === 't').parent_id, 'f');
+  assert.deepEqual(body.items.find((item) => item.id === 'f').progress, { done: 0, total: 1 });
+});
+
+test('POST /api/link replaces the link a card already had', async () => {
+  const store = createFakeStore([card('t', 'today', { parent_id: 'm' }), card('m', 'month'), card('y', 'year')]);
+  await call(store, '/api/link', send('POST', { a: 'y', b: 't' }));
+  assert.equal((await store.list()).find((item) => item.id === 't').parent_id, 'y');
+});
+
+test('POST /api/link refuses two cards in the same timeframe', async () => {
+  const store = createFakeStore([card('a', 'today'), card('b', 'today')]);
+  const res = await call(store, '/api/link', send('POST', { a: 'a', b: 'b' }));
+  assert.equal(res.status, 422);
+  assert.equal((await res.json()).error, 'same-tier');
+});

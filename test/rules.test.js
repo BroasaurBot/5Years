@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIERS, rank, descendants, progressOf, isReady, planCreate, planPatch, planMove,
+  TIERS, rank, descendants, progressOf, isReady, planCreate, planPatch, planLink, planMove,
 } from '../src/rules.js';
 
 const card = (id, tier, extra = {}) => ({
@@ -157,4 +157,33 @@ test('planMove into its parent row clears the link', () => {
 test('planMove below its parent keeps the link', () => {
   const items = [card('m', 'month', { position: 0 }), card('t', 'today', { position: 0, parent_id: 'm' })];
   assert.equal(planMove('t', 'week', 0, items).clearedParent, false);
+});
+
+test('planLink makes the tighter card the step from either side', () => {
+  const items = [card('t', 'today'), card('f', 'five')];
+  assert.deepEqual(planLink('f', 't', items), { ok: true, childId: 't', parentId: 'f' });
+  assert.deepEqual(planLink('t', 'f', items), { ok: true, childId: 't', parentId: 'f' });
+});
+
+test('planLink re-parents a card that already had a link', () => {
+  const items = [card('t', 'today', { parent_id: 'm' }), card('m', 'month'), card('y', 'year')];
+  assert.deepEqual(planLink('t', 'y', items), { ok: true, childId: 't', parentId: 'y' });
+});
+
+test('planLink refuses two cards in the same timeframe', () => {
+  const items = [card('a', 'today'), card('b', 'today')];
+  assert.deepEqual(planLink('a', 'b', items), { ok: false, reason: 'same-tier' });
+});
+
+test('planLink refuses a card linked to itself', () => {
+  assert.equal(planLink('t', 't', [card('t', 'today')]).reason, 'same-card');
+});
+
+test('planLink refuses to make a done card a parent', () => {
+  const items = [card('t', 'today'), card('y', 'year', { done_at: '2026-01-02T00:00:00.000Z' })];
+  assert.equal(planLink('t', 'y', items).reason, 'parent-done');
+});
+
+test('planLink refuses a card that is not there', () => {
+  assert.equal(planLink('t', 'gone', [card('t', 'today')]).reason, 'not-found');
 });

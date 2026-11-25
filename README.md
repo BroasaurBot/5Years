@@ -35,6 +35,10 @@ Enable Cloudflare Access**, then set the only allowed email.
 two; `public/` is the browser app with no build step. Every write answers with the whole
 list, computed server-side, so the page never works out progress itself.
 
+The link icon on a card opens a search of every card in another timeframe: pick a
+longer goal and this card feeds it, pick a tighter card and that card becomes a step
+under this one. A card keeps at most one parent, and picking replaces it.
+
 Dragging works with a mouse or pen. On a phone the card's **＋ Make child** in the sheet is
 the path to a linked step, because a horizontal row has to stay scrollable.
 

@@ -31,8 +31,14 @@ optional short note. Every row scrolls horizontally when it overflows.
 - A card lives in one row and links to **at most one parent**, from any
   strictly higher row (This Month → This Year, or → 5 Years). Linking is
   optional and always reversible.
-- Links go **upward only** (this week's task points at this month's goal), which
-  makes cycles impossible and keeps "what is this for?" one column away.
+- Stored links go **upward only** (this week's task points at this month's
+  goal), which makes cycles impossible and keeps "what is this for?" one column
+  away. The *action* is not directional: the link search offers every card in
+  every other timeframe, and whichever card sits in the longer timeframe becomes
+  the parent — pick a five-year goal from a week card and the week card feeds it;
+  pick a today card from a week card and that today card becomes a step under it.
+  Picking a card that already had a parent replaces that link. Same-row pairs are
+  refused (`same-tier`), as are done cards as parents.
 - A parent's **progress** counts **all descendants**, not just direct children,
   so a 5-year goal fed by a year goal fed by months is fed by the months too.
   Completed cards keep counting (in the numerator), so finishing work never
@@ -49,11 +55,12 @@ optional short note. Every row scrolls horizontally when it overflows.
   thing was achieved is visible from below. The Done view repeats the card's
   own date (`Done 25 Nov`).
 - Deleting a parent **unlinks** its children, never deletes them.
-- Creating a child from a card ("＋") pre-selects that card as the parent and
-  defaults to the row above it, since a child is tighter than its parent.
-  Completion is the widest control on the card — a full-width bar at its foot;
-  edit and add-step are 44px buttons in the corner. A new card in the sheet is
-  finished with a primary `Add card` button, not only with Escape.
+- The card face has two corner buttons: **edit** and **link**. Link opens the
+  link search for that card directly. Creating a step downwards lives in the
+  sheet (`＋ Make child`), which pre-selects the parent and defaults to the row
+  above it. Completion is the widest control on the card — a full-width bar at
+  its foot. A new card is finished with a primary `Add card` button and is not
+  written to the database before it: picking a parent is not a commit.
 - **Linking an existing card** goes through a `link` action on the card: a picker
   listing cards from the higher rows, searchable by title, with "no parent" to
   unlink. Same picker appears in the edit sheet, which also carries a row
@@ -94,10 +101,10 @@ editable here and nothing is hidden behind another screen:
    done card: `Reopen`.
 4. **Timeframe** — five-way row selector. The move is applied when the sheet
    closes, so the card doesn't jump rows under your finger.
-5. **Feeds into** — the parent picker. Reads `Nothing yet` or the parent's
-   title; opens a searchable list of every card in the higher rows (a This Month
-   card may feed a This Year *or* a 5 Years card), grouped by row, with `Nothing`
-   at the top to unlink.
+5. **Feeds into** — the link search. Reads `Nothing yet` or the parent's
+   title; opens a searchable list of every card in the *other* rows, grouped by
+   row from tighter to longer, with `Nothing` at the top to unlink. The pick
+   decides the direction by timeframe; a hint above the list says so.
 6. **`＋ Make child`** — the fast path for building the ladder downwards, and
    the one that works on a phone: open *This Month* on the train, tap *Make
    child*, and you are in a blank new card already fed into it, one row lower.
@@ -106,17 +113,20 @@ editable here and nothing is hidden behind another screen:
 7. **`↓ Delete card`** — bottom, quiet until hovered, its own confirm.
 
 Edits save as you leave each field, and the row change on close, so there's no
-Save button and nothing is lost by closing.
+Save button and nothing is lost by closing. A **new** card is the exception: it
+is not written until `Add card`, so a linked parent or a half-typed title cannot
+leave a stray card behind.
 
 **Creating a card** uses the same sheet, opened three ways:
 
 - `+` on a row — timeframe fixed and hidden, card appended to that row.
-- `+` on a card — same, one row below, *Feeds into* already set to that card.
-  Labelled `＋ Next step`.
+- `＋ Make child` in the sheet — one row tighter, *Feeds into* already set to
+  that card; the card is created when you press `Add card`.
 - `＋` floating bottom-right — timeframe selector shown, defaults Today.
   Labelled `Add card`.
 
-Either way: **Delete is hidden**, there's no id to delete yet. *Mark done* is
+Either way: **Delete is hidden** (there is no id yet) and **Add card** is
+the primary action. *Mark done* is
 there from the start, which makes logging something you just did one action.
 
 ## Look

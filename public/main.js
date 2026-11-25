@@ -1,5 +1,5 @@
 import { initDrag } from './drag.js';
-import { makeChild, openSheet, toggleDone } from './sheet.js';
+import { openLink, openSheet, toggleDone } from './sheet.js';
 
 const TIERS = ['today', 'week', 'month', 'year', 'five'];
 const LABELS = { today: 'Today', week: 'This Week', month: 'This Month', year: 'This Year', five: '5 Years' };
@@ -24,6 +24,22 @@ function shortDate(iso) {
     month: 'short',
     ...(sameYear ? {} : { year: 'numeric' }),
   });
+}
+
+function linkIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  for (const [name, value] of Object.entries({
+    viewBox: '0 0 16 16', width: '16', height: '16', fill: 'none',
+    stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round',
+    'aria-hidden': 'true', focusable: 'false',
+  })) svg.setAttribute(name, value);
+  const upper = document.createElementNS(ns, 'path');
+  upper.setAttribute('d', 'M6.4 9.6a2.6 2.6 0 0 1 0-3.7l1.7-1.7a2.6 2.6 0 0 1 3.7 3.7l-.9.9');
+  const lower = document.createElementNS(ns, 'path');
+  lower.setAttribute('d', 'M9.6 6.4a2.6 2.6 0 0 1 0 3.7l-1.7 1.7a2.6 2.6 0 0 1-3.7-3.7l.9-.9');
+  svg.append(upper, lower);
+  return svg;
 }
 
 function cardElement(item) {
@@ -62,11 +78,12 @@ function cardElement(item) {
   edit.dataset.edit = item.id;
   actions.append(edit);
 
-  if (!item.done_at && item.tier !== 'today' && state.view === 'ladder') {
-    const step = h('button', 'step', '＋');
-    step.setAttribute('aria-label', `Add a step under ${item.title}`);
-    step.dataset.step = item.id;
-    actions.append(step);
+  if (!item.done_at && state.view === 'ladder') {
+    const link = h('button', 'link');
+    link.setAttribute('aria-label', `Link ${item.title} to another card`);
+    link.dataset.link = item.id;
+    link.append(linkIcon());
+    actions.append(link);
   }
 
   const done = h('button', 'done', item.done_at ? '↻ Reopen' : '✓ Mark done');
@@ -124,12 +141,22 @@ function reasonText(error) {
   }
   if (error.reason === 'parent-not-higher') return 'That card is not in a higher row';
   if (error.reason === 'parent-done') return 'That card is already done';
+  if (error.reason === 'same-tier') return 'Pick a card from another timeframe';
   if (error.reason === 'not-found') return 'That card was deleted.';
   return 'That did not save';
 }
 
+// A modal dialog paints above everything outside the top layer, so a toast has
+// to sit inside the open dialog to stay readable instead of sitting behind it.
+function hostToast() {
+  const toast = document.getElementById('toast');
+  const host = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
+  if (toast.parentElement !== host) host.append(toast);
+}
+
 let toastTimer;
 function showToast(message) {
+  hostToast();
   const toast = document.getElementById('toast');
   toast.textContent = message;
   toast.classList.add('show');
@@ -168,7 +195,7 @@ ladder.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   const card = event.target.closest('.card');
   if (button?.dataset.done) return toggleDone(button.dataset.done);
-  if (button?.dataset.step) return makeChild(button.dataset.step);
+  if (button?.dataset.link) return openLink(button.dataset.link);
   if (button?.dataset.add) return openSheet({ mode: 'create', tier: button.dataset.add, lockTier: true });
   const id = button?.dataset.open ?? button?.dataset.edit ?? card?.dataset.id;
   if (id) openSheet({ id });
@@ -213,6 +240,10 @@ layoutButton.addEventListener('click', () => {
 });
 
 applyLayout(savedLayout());
+
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('close', hostToast);
+}
 
 initDrag(ladder);
 

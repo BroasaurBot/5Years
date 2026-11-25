@@ -29,6 +29,12 @@ export function createFakeStore(seed = []) {
       Object.assign(row, fields);
     },
 
+    async link(id, parentId) {
+      const row = find(id);
+      if (!row) throw new Error('not-found');
+      row.parent_id = parentId;
+    },
+
     async remove(id) {
       if (!find(id)) throw new Error('not-found');
       rows = rows.filter((row) => row.id !== id).map((row) => (row.parent_id === id ? { ...row, parent_id: null } : row));

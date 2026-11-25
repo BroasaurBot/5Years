@@ -25,6 +25,10 @@ export function createStore(db) {
         .run();
     },
 
+    async link(id, parentId) {
+      await db.prepare('UPDATE items SET parent_id = ? WHERE id = ?').bind(parentId, id).run();
+    },
+
     async remove(id) {
       await db.batch([
         db.prepare('UPDATE items SET parent_id = NULL WHERE parent_id = ?').bind(id),

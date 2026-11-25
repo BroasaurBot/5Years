@@ -120,6 +120,23 @@ export function planPatch(id, patch, items) {
   return { ok: true, fields, clearedParent };
 }
 
+// Linking takes no direction from the caller: the strictly longer timeframe
+// becomes the parent, so the same pick works whichever card you started from.
+// Picking a card that already has a parent re-parents it.
+export function planLink(aId, bId, items) {
+  const a = items.find((row) => row.id === aId);
+  const b = items.find((row) => row.id === bId);
+  if (!a || !b) return { ok: false, reason: 'not-found' };
+  if (a.id === b.id) return { ok: false, reason: 'same-card' };
+  if (rank(a.tier) === rank(b.tier)) return { ok: false, reason: 'same-tier' };
+
+  const parent = rank(a.tier) > rank(b.tier) ? a : b;
+  const child = parent === a ? b : a;
+  if (parent.done_at) return { ok: false, reason: 'parent-done' };
+
+  return { ok: true, childId: child.id, parentId: parent.id };
+}
+
 export function planMove(id, tier, index, items) {
   const item = items.find((row) => row.id === id);
   if (!item) return { ok: false, reason: 'not-found' };
