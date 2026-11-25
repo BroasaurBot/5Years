@@ -36,18 +36,24 @@ optional short note. Every row scrolls horizontally when it overflows.
 - A parent's **progress** counts **all descendants**, not just direct children,
   so a 5-year goal fed by a year goal fed by months is fed by the months too.
   Completed cards keep counting (in the numerator), so finishing work never
-  makes a bar go down. Shown as a thin bar plus a warmer accent colour as the
-  ratio climbs, so heavily-fed five-year goals visibly glow and untouched ones
-  stay grey.
+  makes a card go down. There is no bar: the ratio is shown as warmth in the
+  card's surface, and only finished steps warm it (adding a step changes
+  nothing), so the tint means "work behind this has closed", not "this has
+  children". It tops out at 14%, faint enough to keep white the dominant card.
 - A parent is flagged *ready* when it has at least one descendant and all of
   them are done — a small badge, nothing more. Never completed automatically.
-  A card with no descendants shows no bar.
+  A card with no descendants, or none finished, stays white.
 - Completing a card that still has open descendants asks first ("3 steps still
   open"). If you go ahead, the card lands in Done and its open children render a
-  muted `↳ done: <parent title>` chip where the link's glow used to be.
+  muted `↳ done 25 Nov: <parent title>` chip on the card face, so the date a
+  thing was achieved is visible from below. The Done view repeats the card's
+  own date (`Done 25 Nov`).
 - Deleting a parent **unlinks** its children, never deletes them.
-- Creating a child from a card ("＋ step") pre-selects that card as the parent
-  and defaults to the row below it.
+- Creating a child from a card ("＋") pre-selects that card as the parent and
+  defaults to the row above it, since a child is tighter than its parent.
+  Completion is the widest control on the card — a full-width bar at its foot;
+  edit and add-step are 44px buttons in the corner. A new card in the sheet is
+  finished with a primary `Add card` button, not only with Escape.
 - **Linking an existing card** goes through a `link` action on the card: a picker
   listing cards from the higher rows, searchable by title, with "no parent" to
   unlink. Same picker appears in the edit sheet, which also carries a row
@@ -116,11 +122,13 @@ there from the start, which makes logging something you just did one action.
 ## Look
 
 White, roomy, and quiet. A near-white page, white cards, and one warm accent
-used only for progress: a card with steps glows faintly warmer as they close.
-Nothing else is coloured except `Delete`, which is the only red in the app.
-Generous padding throughout (`clamp(1rem, 4vw, 1.75rem)`) so nothing is crammed
-against an edge on a phone, tinted card surfaces so the accent reads as warmth
-rather than a highlight, and no illustration, no gradient, no second accent.
+used only for progress: a card glows faintly warmer as its steps close, to a
+maximum of 14%. Nothing else is coloured except `Delete`, which is the only red
+in the app. Rows are one soft grey tray each — inset from the page edge and
+rounded to the card radius — so the five timeframes read as five places rather
+than five stripes; the gaps between them stay page-white. Generous padding
+throughout so nothing is crammed against an edge on a phone, and no
+illustration, no gradient, no second accent, no progress bar.
 
 ## Views
 
