@@ -363,15 +363,19 @@ body.is-columns .ladder {
   flex: 1; min-height: 0; padding: 0 clamp(.5rem, 2vw, 1rem) .5rem;
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr);
   gap: clamp(.5rem, 1.5vw, .75rem); overflow-x: auto; overflow-y: hidden;
-  scroll-snap-type: x proximity;
 }
+/* No scroll-snap here: proximity snapping pulled a short sideways swipe back to
+   where it started, which read as "the columns do not scroll". */
 body.is-columns .row {
   display: flex; flex-direction: column; min-height: 0;
-  margin-inline: 0; scroll-snap-align: start;
+  margin-inline: 0;
 }
 body.is-columns .row-head { padding-left: .75rem; }
 body.is-columns .cards {
-  flex: 1 1 auto; min-height: 0; touch-action: pan-y;
+  /* pan-y here would forbid a sideways pan that starts on a card, which is
+     where the finger always lands; the ladder scrolls across, the card scrolls
+     down, and the browser picks by direction. */
+  flex: 1 1 auto; min-height: 0; touch-action: manipulation;
   flex-direction: column; overflow-x: hidden; overflow-y: auto;
   scroll-snap-type: none; padding-bottom: .5rem;
 }

@@ -1,7 +1,7 @@
 /*
  * Drag a card into a row. The 6px threshold keeps a tap from nudging a card.
- * shortcut: touch drag is not supported — rows scroll horizontally, so the
- * browser cancels the pointer. The sheet's Make child is the mobile path.
+ * shortcut: touch drag is not supported — rows and columns both scroll, so the
+ * browser owns the pan. The sheet's Make child is the mobile path.
  */
 const INTERACTIVE = '.done, .edit, .link, .title, .add, .view, .fab, .back';
 
@@ -12,6 +12,7 @@ export function initDrag(ladder) {
 }
 
 function onDown(event) {
+  if (event.pointerType === 'touch') return; // a finger means scroll, never drag
   if (event.button !== 0 || window.state.view !== 'ladder') return;
   const card = event.target.closest('.card');
   if (!card || event.target.closest(INTERACTIVE)) return;
