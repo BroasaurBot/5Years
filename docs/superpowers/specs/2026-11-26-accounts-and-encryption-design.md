@@ -26,15 +26,17 @@ carries a signed `Cf-Access-Jwt-Assertion` header naming the user's email.
   line needs nothing else.
 - Local development sets `LOCAL_USER` in `.dev.vars`, which is gitignored and
   never deployed. When it is present an unauthenticated request is treated as
-  that user. There is no such fallback in production: `DATA_KEY` and
-  `LOCAL_USER` are Worker secrets, not `vars` in `wrangler.jsonc`.
+  that user, but only when the request host is `localhost`, `127.0.0.1`, `0.0.0.0`
+  or `::1` — a deployed Worker cannot be talked into it even if the variable were
+  set by mistake. `DATA_KEY` is a Worker secret, never a `var`.
 
 ## Encryption
 
 `DATA_KEY` is 32 random bytes, base64, set with `wrangler secret put`.
 
-- AES-256-GCM, a fresh 12-byte IV per value, additional data `${userId}:${field}`.
-  The AAD keeps a ciphertext from being moved to another user or another field.
+- AES-256-GCM, a fresh 12-byte IV per value, additional data
+  `${userId}:${itemId}:${field}`. The AAD keeps a ciphertext from being moved to
+  another user, another card, or another field.
 - Stored as `v1.<base64url iv>.<base64url ciphertext>`.
 - `title` and `note` are sealed on the way in and opened on the way out, in
   `src/app.js`. Rules and the store continue to see plaintext, so the ladder

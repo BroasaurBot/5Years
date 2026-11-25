@@ -210,8 +210,6 @@ async function chooseParent(id) {
 async function save(patch) {
   if (!editor) return false;
   if (editor.mode === 'create') {
-    if (saving) return false;
-    saving = true;
     const body = {
       title: titleInput.value.trim(),
       note: noteInput.value,
@@ -219,7 +217,10 @@ async function save(patch) {
       parent_id: editor.parentId,
       ...patch,
     };
+    // Checked before the flag is raised, so an empty title cannot leave it stuck.
     if (!body.title) return false;
+    if (saving) return false;
+    saving = true;
     try {
       const data = await window.request('/api/items', { method: 'POST', body });
       const created = data.item;

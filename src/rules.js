@@ -1,5 +1,12 @@
 export const TIERS = ['today', 'week', 'month', 'year', 'five'];
 
+// Long enough for a real sentence and a paragraph; short enough that sealing
+// stays cheap and the board stays readable.
+const LIMITS = { title: 300, note: 20_000 };
+
+const tooLong = (fields) =>
+  Object.entries(LIMITS).some(([field, max]) => typeof fields[field] === 'string' && fields[field].length > max);
+
 export const rank = (tier) => TIERS.indexOf(tier);
 
 const byPosition = (a, b) =>
@@ -50,6 +57,7 @@ export function planCreate(input, items) {
   if (!TIERS.includes(tier)) return { ok: false, reason: 'unknown-tier' };
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (title === '') return { ok: false, reason: 'title-empty' };
+  if (tooLong({ title, note: input.note })) return { ok: false, reason: 'too-long' };
   const parent_id = input.parent_id ?? null;
   const reason = parentError(parent_id, tier, items);
   if (reason) return { ok: false, reason };
@@ -78,9 +86,14 @@ export function planPatch(id, patch, items) {
   if ('title' in patch) {
     const title = typeof patch.title === 'string' ? patch.title.trim() : '';
     if (title === '') return { ok: false, reason: 'title-empty' };
+    if (tooLong({ title })) return { ok: false, reason: 'too-long' };
     fields.title = title;
   }
-  if ('note' in patch) fields.note = typeof patch.note === 'string' ? patch.note.trim() : '';
+  if ('note' in patch) {
+    const note = typeof patch.note === 'string' ? patch.note.trim() : '';
+    if (tooLong({ note })) return { ok: false, reason: 'too-long' };
+    fields.note = note;
+  }
 
   const tier = 'tier' in patch ? patch.tier : item.tier;
   if (!TIERS.includes(tier)) return { ok: false, reason: 'unknown-tier' };

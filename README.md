@@ -10,7 +10,7 @@ the steps under it are finished.
 ```bash
 npm install
 npm run dev        # http://localhost:8787
-npm test           # 79 tests, no network needed
+npm test           # 91 tests, no network needed
 npm run db:local   # apply the migrations to the local D1 database
 ```
 
@@ -23,7 +23,8 @@ Local data lives in `.wrangler/` and survives restarts. Copy
 ```bash
 npx wrangler secret put DATA_KEY     # once: 32 random bytes, base64
 npx wrangler secret put POLICY_AUD   # once: the Access application's audience tag
-npm run db:remote                    # schema to the remote database
+npx wrangler d1 execute 5years --remote --command "SELECT * FROM items" > items-backup.json
+npm run db:remote                    # applies every migration, tracked in d1_migrations
 npm run deploy                       # worker + assets
 ```
 
@@ -36,12 +37,14 @@ in front of the Worker and admits the emails on its policy by one-time PIN
 Worker verifies the Access JWT against the team's signing keys and refuses anything
 without one, so removing the policy does not quietly open the app: `/api/*` answers
 `401` instead. `TEAM_DOMAIN` is in `wrangler.jsonc`; `POLICY_AUD` is the application's
-audience tag from the Access page.
+audience tag from the Access page. Until that secret exists the Worker trusts nobody
+and answers `401`, rather than accepting a token minted for another application.
 
 Generate a key with:
 `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 
-Changing `DATA_KEY` makes every stored card unreadable; there is no rotation.
+Changing `DATA_KEY` makes every stored card unreadable — each one then shows
+"This card could not be opened" instead of vanishing — and there is no rotation.
 
 ## Who sees what
 
@@ -49,8 +52,8 @@ Every board belongs to the email that signed in. `src/app.js` threads the user i
 through every query, and an id from someone else's board answers exactly like a missing
 one, so the API cannot be used to look around. Titles and notes are sealed with
 AES-GCM before they reach the database, with the user id and field name as additional
-data so a ciphertext cannot be moved onto another row; the timeframe, position and
-dates stay in clear because the ladder rules need them.
+data so a ciphertext cannot be moved onto another card or another person; the
+timeframe, position and dates stay in clear because the ladder rules need them.
 
 That makes card text unreadable in the D1 console and in `wrangler d1 execute` output:
 

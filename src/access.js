@@ -4,6 +4,9 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const JWKS_TTL = 60 * 60 * 1000;
+// An unknown key id is a cheap thing for a stranger to send, so a forced refetch
+// waits a minute between attempts.
+const JWKS_FORCE_GAP = 60 * 1000;
 const cache = new Map();
 const loads = new Map();
 
@@ -27,16 +30,27 @@ const tokenOf = (request) => {
   if (header) return header.trim();
   const cookie = request.headers.get('cookie') ?? '';
   const match = cookie.match(/(?:^|;\s*)CF_Authorization=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
 };
 
 export function createIdentity({ teamDomain, audience, localUser = null, fetchImpl = fetch }) {
   const base = normalise(teamDomain);
+  // Without both of these the audience check would compare `undefined` to a
+  // missing claim and quietly pass, so an unusable configuration trusts nobody.
+  const usable = Boolean(base) && typeof audience === 'string' && audience !== '';
 
   async function loadJwks(force = false) {
     const hit = cache.get(base);
-    if (!force && hit && Date.now() - hit.at < JWKS_TTL) return hit.keys;
-    if (!force && loads.has(base)) return loads.get(base);
+    if (hit && Date.now() - hit.at < JWKS_TTL && !force) return hit.keys;
+    // Only a forced refresh is rate limited: a fresh key id after a rotation
+    // must still be picked up on the first try.
+    if (force && hit?.forcedAt && Date.now() - hit.forcedAt < JWKS_FORCE_GAP) return hit.keys;
+    if (loads.has(base)) return loads.get(base);
 
     const promise = (async () => {
       const response = await fetchImpl(`${base}/cdn-cgi/access/certs`);
@@ -45,17 +59,21 @@ export function createIdentity({ teamDomain, audience, localUser = null, fetchIm
       const keys = new Map();
       for (const jwk of body.keys ?? []) {
         if (jwk.kty !== 'RSA' || (jwk.alg && jwk.alg !== 'RS256') || !jwk.kid) continue;
-        const key = await crypto.subtle.importKey(
-          'jwk',
-          { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
-          { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-          false,
-          ['verify'],
-        );
-        keys.set(jwk.kid, key);
+        try {
+          const key = await crypto.subtle.importKey(
+            'jwk',
+            { kty: 'RSA', n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
+            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+            false,
+            ['verify'],
+          );
+          keys.set(jwk.kid, key);
+        } catch {
+          // One malformed key must not brick sign-in for everyone else.
+        }
       }
       if (keys.size === 0) throw new Error('jwks');
-      cache.set(base, { at: Date.now(), keys });
+      cache.set(base, { at: Date.now(), keys, forcedAt: force ? Date.now() : hit?.forcedAt });
       return keys;
     })().finally(() => loads.delete(base));
 
@@ -67,18 +85,20 @@ export function createIdentity({ teamDomain, audience, localUser = null, fetchIm
     async identify(request) {
       const token = tokenOf(request);
       if (!token) {
-        // .dev.vars only; a deployed Worker has no LOCAL_USER secret.
+        // .dev.vars only, and only from this machine (see src/index.js).
         return localUser ? { email: localUser, name: deriveName(localUser) } : null;
       }
+      // A token is never accepted without a configured audience to match it to.
+      if (!usable) return null;
       try {
         const [head, body, signature] = token.split('.');
         if (!head || !body || !signature) return null;
         const header = parseSegment(head);
-        if (header.alg !== 'RS256') return null;
+        if (header.alg !== 'RS256' || typeof header.kid !== 'string' || header.kid === '') return null;
         const payload = parseSegment(body);
         if (normalise(payload.iss) !== base) return null;
         const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-        if (!audiences.includes(audience)) return null;
+        if (!audiences.some((value) => value === audience)) return null;
         const now = Math.floor(Date.now() / 1000);
         if (typeof payload.exp !== 'number' || payload.exp <= now) return null;
         if (typeof payload.nbf === 'number' && payload.nbf > now) return null;

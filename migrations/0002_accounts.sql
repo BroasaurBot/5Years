@@ -2,6 +2,9 @@
 -- table is dropped rather than migrated: there is no plaintext carry-over.
 DROP INDEX IF EXISTS items_tier;
 DROP TABLE IF EXISTS items;
+-- Also dropped so a half-applied run can be replayed; this migration is the
+-- reset that the owner agreed to.
+DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
@@ -33,6 +36,13 @@ BEGIN
   WHERE p.id = NEW.parent_id AND p.user_id <> NEW.user_id;
 END;
 
+-- A row cannot change hands: the parent check below only covers parent_id, so
+-- an ownership change could otherwise leave a child pointing at the board it left.
+CREATE TRIGGER items_owner_immutable BEFORE UPDATE OF user_id ON items
+WHEN NEW.user_id <> OLD.user_id
+BEGIN
+  SELECT RAISE(ABORT, 'owner-immutable');
+END;
 CREATE TRIGGER items_parent_same_owner_update BEFORE UPDATE OF parent_id ON items
 WHEN NEW.parent_id IS NOT NULL
 BEGIN

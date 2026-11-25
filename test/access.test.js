@@ -124,3 +124,26 @@ test('a nonsense token is refused without throwing', async () => {
   assert.equal(await identity().identify(withToken('a.b.c')), null);
   assert.equal(await identity().identify(withToken('')), null);
 });
+
+test('an unusable configuration trusts nobody, even an aud-less token', async () => {
+  const noAud = createIdentity({ teamDomain: TEAM, audience: undefined, fetchImpl: jwks([jwk]) });
+  assert.equal(await noAud.identify(withToken(await sign(claims({ email: 'attacker@evil.com' })))), null);
+  const noTeam = createIdentity({ teamDomain: '', audience: AUD, fetchImpl: jwks([jwk]) });
+  assert.equal(await noTeam.identify(withToken(await sign(claims()))), null);
+});
+
+test('a malformed cookie escape is treated as no token, not thrown', async () => {
+  const who = identity();
+  const request = new Request('http://x/', { headers: { cookie: 'CF_Authorization=%' } });
+  assert.equal(await who.identify(request), null);
+});
+
+test('an unsigned token is refused', async () => {
+  const who = identity();
+  const token = `${b64url(JSON.stringify({ alg: 'none', kid: 'k1' }))}.${b64url(JSON.stringify(claims()))}.`;
+  assert.equal(await who.identify(withToken(token)), null);
+});
+
+test('an audience array is accepted', async () => {
+  assert.equal((await identity().identify(withToken(await sign(claims({ aud: [AUD] }))))).email, 'riley.jones@example.com');
+});

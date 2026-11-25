@@ -20,8 +20,8 @@ const fake = async (rows = []) => {
   const sealed = await Promise.all(
     rows.map(async (row) => ({
       ...row,
-      title: await sealer.seal(row.title, `${row.user_id}:title`),
-      note: row.note ? await sealer.seal(row.note, `${row.user_id}:note`) : '',
+      title: await sealer.seal(row.title, `${row.user_id}:${row.id}:title`),
+      note: row.note ? await sealer.seal(row.note, `${row.user_id}:${row.id}:note`) : '',
     })),
   );
   return createFakeStore(sealed, [alice, bob]);
@@ -224,7 +224,8 @@ test('a write from another origin is refused', async () => {
   });
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: 'bad-origin' });
-  assert.equal(await sealer.open((await store.list('u1'))[0].title, 'u1:title'), 'a');
+  const [stored] = await store.list('u1');
+  assert.equal(await sealer.open(stored.title, `u1:${stored.id}:title`), 'a');
 });
 
 test('card text is stored as ciphertext and returned as words', async () => {
@@ -254,7 +255,7 @@ test('one board is invisible to another user', async () => {
   ]);
   assert.deepEqual(reads.map((response) => response.status), [404, 404, 404, 404]);
   const rows = await store.list('u1');
-  assert.equal(await sealer.open(rows.find((row) => row.id === 'a').title, 'u1:title'), 'a');
+  assert.equal(await sealer.open(rows.find((row) => row.id === 'a').title, 'u1:a:title'), 'a');
   assert.equal(rows.find((row) => row.id === 'b').parent_id, 'a');
 });
 
@@ -263,4 +264,51 @@ test('a parent cannot be taken from another board', async () => {
   const response = await call(store, '/api/items', send('POST', { title: 'mine', tier: 'today', parent_id: 'x' }));
   assert.equal(response.status, 422);
   assert.deepEqual(await response.json(), { error: 'parent-missing' });
+});
+
+test('a row that will not decrypt does not turn a committed write into a 500', async () => {
+  const store = createFakeStore(
+    [{ ...card('broken', 'today'), title: 'v1.AAAA.BBBB', note: '' }],
+    [alice],
+  );
+  const response = await call(store, '/api/items', send('POST', { title: 'Still saves', tier: 'today' }));
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal((await store.list('u1')).length, 2);
+  assert.equal(body.item.title, 'Still saves');
+  const broken = body.items.find((item) => item.id === 'broken');
+  assert.equal(broken.unreadable, true);
+  assert.equal(broken.title, 'This card could not be opened');
+  assert.equal('user_id' in broken, false);
+});
+
+test('a note past the limit is refused instead of crashing the sealer', async () => {
+  const store = await fake();
+  const response = await call(store, '/api/items', send('POST', { title: 'x', tier: 'today', note: 'a'.repeat(200001) }));
+  assert.equal(response.status, 422);
+  assert.deepEqual(await response.json(), { error: 'too-long' });
+  assert.equal((await store.list('u1')).length, 0);
+});
+
+test('a create from another origin is refused', async () => {
+  const store = await fake();
+  const response = await call(store, '/api/items', {
+    ...send('POST', { title: 'x', tier: 'today' }),
+    headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+  });
+  assert.equal(response.status, 403);
+  assert.equal((await store.list('u1')).length, 0);
+});
+
+test('/api/me answers each person with their own name', async () => {
+  const store = await fake();
+  assert.deepEqual(await (await call(store, '/api/me')).json(), { email: 'a@example.com', name: 'A' });
+  assert.deepEqual(await (await call(store, '/api/me', {}, bob)).json(), { email: 'b@example.com', name: 'B' });
+});
+
+test('an email in another case is the same person', async () => {
+  const store = await fake();
+  const shouty = { identify: async () => ({ email: 'A@Example.com', name: 'A' }) };
+  await createApp(store, { sealer, identity: shouty }).handle(new Request('http://x/api/me'));
+  assert.equal(store.users.length, 2);
 });

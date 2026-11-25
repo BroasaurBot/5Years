@@ -3,19 +3,35 @@ import { planCreate, planPatch, planLink, planMove, progressOf } from './rules.j
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    },
   });
 
 const shaped = async (items, user, sealer) => ({
   items: await Promise.all(items.map((item) => toClient(item, items, user, sealer))),
 });
 
-const toClient = async (item, items, user, sealer) => ({
-  ...item,
-  title: await sealer.open(item.title, `${user.id}:title`),
-  note: item.note === '' ? '' : await sealer.open(item.note, `${user.id}:note`),
-  progress: progressOf(item.id, items),
-});
+const UNREADABLE = 'This card could not be opened';
+
+// A row that will not decrypt must not take the whole response with it: a write
+// has already been committed by the time this runs, and a 500 would make the
+// client report failure for work that happened.
+const toClient = async (item, items, user, sealer) => {
+  const { user_id: owner, ...row } = item;
+  const aad = (field) => `${user.id}:${item.id}:${field}`;
+  const title = await sealer.open(item.title, aad('title')).catch(() => null);
+  const note = item.note === '' ? '' : await sealer.open(item.note, aad('note')).catch(() => null);
+  return {
+    ...row,
+    title: title ?? UNREADABLE,
+    note: note ?? '',
+    unreadable: title === null || note === null,
+    progress: progressOf(item.id, items),
+  };
+};
 
 const failure = (result) =>
   result.reason === 'not-found'
@@ -44,31 +60,41 @@ function crossOrigin(request, url) {
   const origin = request.headers.get('origin');
   if (!origin) return false;
   try {
-    return new URL(origin).host !== url.host;
+    const parsed = new URL(origin);
+    return parsed.host !== url.host || parsed.protocol !== url.protocol;
   } catch {
     return true;
   }
 }
 
 export function createApp(store, { sealer, identity } = {}) {
-  const sealTitle = (title, user) => sealer.seal(title, `${user.id}:title`);
-  const sealNote = (note, user) => (note === '' ? '' : sealer.seal(note, `${user.id}:note`));
+  // The row id in the additional data stops a ciphertext being moved to another
+  // card on the same board.
+  const sealTitle = (title, user, id) => sealer.seal(title, `${user.id}:${id}:title`);
+  const sealNote = (note, user, id) => (note === '' ? '' : sealer.seal(note, `${user.id}:${id}:note`));
 
   async function signedInUser(who) {
-    const found = await store.findUser(who.email);
+    // Emails differ only by case on most providers, so one person must not end
+    // up with two boards.
+    const email = who.email.trim().toLowerCase();
+    const found = await store.findUser(email);
     if (found) return found;
     const user = {
       id: crypto.randomUUID(),
-      email: who.email,
+      email,
       name: who.name,
       created_at: new Date().toISOString(),
     };
     try {
       await store.createUser(user);
       return user;
-    } catch {
+    } catch (error) {
       // Two first requests can race on the unique email; the row now exists.
-      return (await store.findUser(who.email)) ?? user;
+      if (!/UNIQUE/i.test(String(error?.message))) throw error;
+      const raced = await store.findUser(email);
+      if (raced) return raced;
+      // The row was not written and is not there: do not invent a board for it.
+      throw new Error('no-user');
     }
   }
 
@@ -102,8 +128,8 @@ export function createApp(store, { sealer, identity } = {}) {
             if (!result.ok) return failure(result);
             await store.insert(user.id, {
               ...result.item,
-              title: await sealTitle(result.item.title, user),
-              note: await sealNote(result.item.note, user),
+              title: await sealTitle(result.item.title, user, result.item.id),
+              note: await sealNote(result.item.note, user, result.item.id),
             });
             const items = await store.list(user.id);
             // result.item is already plaintext: it is the shape the client gets,
@@ -119,8 +145,8 @@ export function createApp(store, { sealer, identity } = {}) {
           const result = planPatch(id, await readJson(request), await store.list(user.id));
           if (!result.ok) return failure(result);
           const fields = { ...result.fields };
-          if ('title' in fields) fields.title = await sealTitle(fields.title, user);
-          if ('note' in fields) fields.note = await sealNote(fields.note, user);
+          if ('title' in fields) fields.title = await sealTitle(fields.title, user, id);
+          if ('note' in fields) fields.note = await sealNote(fields.note, user, id);
           await store.update(user.id, id, fields);
           return json(await shaped(await store.list(user.id), user, sealer));
         }
@@ -153,7 +179,7 @@ export function createApp(store, { sealer, identity } = {}) {
         if (error instanceof URIError) return json({ error: 'not-found' }, 404);
         if (error?.message === 'not-found') return json({ error: 'not-found' }, 404);
         if (error?.message === 'bad-json') return json({ error: 'bad-json' }, 400);
-        if (error?.message === 'sealed') return json({ error: 'sealed' }, 500);
+        if (error?.message === 'no-user') return json({ error: 'unavailable' }, 503);
         throw error;
       }
     },

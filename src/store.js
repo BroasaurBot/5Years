@@ -1,3 +1,5 @@
+const WRITABLE = new Set(['title', 'note', 'tier', 'position', 'parent_id', 'done_at']);
+
 export function createStore(db) {
   return {
     async findUser(email) {
@@ -38,7 +40,9 @@ export function createStore(db) {
     },
 
     async update(userId, id, fields) {
-      const keys = Object.keys(fields);
+      // Only these columns may ever be written by a request. `user_id` and `id`
+      // are not among them, so no future caller can move a row between boards.
+      const keys = Object.keys(fields).filter((key) => WRITABLE.has(key));
       if (keys.length === 0) return;
       const assignments = keys.map((key) => `${key} = ?`).join(', ');
       await db

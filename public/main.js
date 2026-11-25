@@ -183,6 +183,8 @@ function reasonText(error) {
   if (error.reason === 'parent-done') return 'That card is already done';
   if (error.reason === 'same-tier') return 'Pick a card from another timeframe';
   if (error.reason === 'not-found') return 'That card was deleted.';
+  if (error.reason === 'too-long') return 'That is too long to save';
+  if (error.reason === 'unavailable') return 'The ladder is unavailable right now';
   return 'That did not save';
 }
 
@@ -213,12 +215,8 @@ async function request(path, init = {}) {
   // An expired Access session answers 401; Access is the only way back in, so
   // ask it once. The flag stops a reload loop if Access is not in front at all.
   if (response.status === 401) {
-    if (!sessionStorage.getItem(RELOADED)) {
-      sessionStorage.setItem(RELOADED, '1');
-      location.reload();
-    } else {
-      showToast('Please sign in again.');
-    }
+    if (reloadOnce()) location.reload();
+    else showToast('Please sign in again.');
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -234,7 +232,11 @@ async function request(path, init = {}) {
 async function load() {
   const data = await request('/api/items');
   state.items = data.items;
-  sessionStorage.removeItem(RELOADED);
+  try {
+    sessionStorage.removeItem(RELOADED);
+  } catch {
+    // Nothing to clear if storage is unavailable.
+  }
   render();
 }
 
@@ -305,6 +307,17 @@ layoutButton.addEventListener('click', () => {
 });
 
 const RELOADED = '5years.reloaded';
+
+// Storage throws in some privacy modes, and a reload loop would be worse than a toast.
+function reloadOnce() {
+  try {
+    if (sessionStorage.getItem(RELOADED)) return false;
+    sessionStorage.setItem(RELOADED, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 applyLayout(savedLayout());
 
