@@ -147,3 +147,14 @@ test('planMove clamps an index past the end', () => {
   const items = [card('a', 'today', { position: 0 }), card('b', 'today', { position: 1 })];
   assert.deepEqual(planMove('a', 'today', 99, items).to, ['b', 'a']);
 });
+
+test('planMove into its parent row clears the link', () => {
+  const items = [card('h', 'five', { position: 0 }), card('w', 'week', { position: 0, parent_id: 'h' })];
+  const result = planMove('w', 'five', 1, items);
+  assert.equal(result.clearedParent, true);
+});
+
+test('planMove below its parent keeps the link', () => {
+  const items = [card('m', 'month', { position: 0 }), card('t', 'today', { position: 0, parent_id: 'm' })];
+  assert.equal(planMove('t', 'week', 0, items).clearedParent, false);
+});

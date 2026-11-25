@@ -65,7 +65,7 @@ export function createApp(store) {
           const body = await readJson(request);
           const result = planMove(body.id, body.tier, body.index, await store.list());
           if (!result.ok) return failure(result);
-          await store.move(body.id, result.tier, result.from, result.to);
+          await store.move(body.id, result.tier, result.from, result.to, result.clearedParent);
           return json(shaped(await store.list()));
         }
 

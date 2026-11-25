@@ -117,3 +117,10 @@ test('a write recomputes the parents progress', async () => {
 test('a non-api path returns null', async () => {
   assert.equal(await call(createFakeStore(), '/'), null);
 });
+
+test('POST /api/move above the parent unlinks the card', async () => {
+  const store = createFakeStore([card('h', 'five'), card('w', 'week', { parent_id: 'h' })]);
+  const response = await call(store, '/api/move', send('POST', { id: 'w', tier: 'five', index: 1 }));
+  const body = await response.json();
+  assert.equal(body.items.find((item) => item.id === 'w').parent_id, null);
+});

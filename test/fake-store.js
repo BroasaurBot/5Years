@@ -34,10 +34,11 @@ export function createFakeStore(seed = []) {
       rows = rows.filter((row) => row.id !== id).map((row) => (row.parent_id === id ? { ...row, parent_id: null } : row));
     },
 
-    async move(id, tier, from, to) {
+    async move(id, tier, from, to, clearedParent) {
       const row = find(id);
       if (!row) throw new Error('not-found');
       row.tier = tier;
+      if (clearedParent) row.parent_id = null;
       place(to);
       place(from);
     },

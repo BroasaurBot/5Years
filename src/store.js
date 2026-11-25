@@ -32,8 +32,12 @@ export function createStore(db) {
       ]);
     },
 
-    async move(id, tier, from, to) {
-      const batch = [db.prepare('UPDATE items SET tier = ? WHERE id = ?').bind(tier, id)];
+    async move(id, tier, from, to, clearedParent) {
+      const batch = [
+        clearedParent
+          ? db.prepare('UPDATE items SET tier = ?, parent_id = NULL WHERE id = ?').bind(tier, id)
+          : db.prepare('UPDATE items SET tier = ? WHERE id = ?').bind(tier, id),
+      ];
       const placed = new Set();
       for (const [position, cardId] of to.entries()) {
         batch.push(db.prepare('UPDATE items SET position = ? WHERE id = ?').bind(position, cardId));

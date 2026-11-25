@@ -145,5 +145,8 @@ export function planMove(id, tier, index, items) {
           .sort(byPosition)
           .map((row) => row.id);
 
-  return { ok: true, tier, from, to: row };
+  const parent = item.parent_id ? items.find((entry) => entry.id === item.parent_id) : null;
+  const clearedParent = Boolean(parent && rank(parent.tier) <= rank(tier));
+
+  return { ok: true, tier, from, to: row, clearedParent };
 }
