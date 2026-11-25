@@ -1,9 +1,9 @@
 # 5 Years
 
-A five-row ladder — **Five years → This year → This month → This week → Today** — where
-every card can feed into one card in a higher row, so a thing done this week visibly
-reaches something that is only possible in five years. Each card shows how much of what
-sits under it is done.
+A five-row ladder — **Today → This week → This month → This year → Five years**, top to
+bottom — where every card can feed into one card further down, so a thing done today
+visibly reaches something that is only possible in five years. A card warms faintly as
+the steps under it are finished.
 
 ## Run it
 
@@ -35,5 +35,13 @@ Enable Cloudflare Access**, then set the only allowed email.
 two; `public/` is the browser app with no build step. Every write answers with the whole
 list, computed server-side, so the page never works out progress itself.
 
-Dragging works with a mouse or pen. On a phone the card's own **＋ Make child** is the
-path to a linked step, because a horizontal row has to stay scrollable.
+Dragging works with a mouse or pen. On a phone the card's **＋ Make child** in the sheet is
+the path to a linked step, because a horizontal row has to stay scrollable.
+
+Under 640px a card shows only its title, its completion bar and ✎ — the note and the link
+chip live in the sheet, so several cards fit across a phone.
+
+The round button bottom-left turns the five rows into five columns: Today on the left,
+then the week, the month, the year and the five years, each column scrolling on its own.
+The choice is kept in `localStorage`, so a phone can sit in columns while the desktop
+stays in rows.

@@ -66,10 +66,13 @@ function rowUnder(event) {
 }
 
 function indexAt(event, cards, dragged) {
+  // Rows lay cards out across, the column layout stacks them down.
+  const down = getComputedStyle(cards).flexDirection.startsWith('column');
   const others = [...cards.querySelectorAll('.card')].filter((card) => card !== dragged);
   for (let i = 0; i < others.length; i += 1) {
     const rect = others[i].getBoundingClientRect();
-    if (event.clientX < rect.left + rect.width / 2) return i;
+    const middle = down ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+    if ((down ? event.clientY : event.clientX) < middle) return i;
   }
   return others.length;
 }

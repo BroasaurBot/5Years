@@ -53,7 +53,7 @@ function cardElement(item) {
       : `↳ ${LABELS[parent.tier]} · ${parent.title}`;
     meta.append(chip);
   }
-  if (item.done_at && state.view === 'done') meta.append(h('span', 'chip', `Done ${shortDate(item.done_at)}`));
+  if (item.done_at && state.view === 'done') meta.append(h('span', 'chip date', `Done ${shortDate(item.done_at)}`));
   if (meta.childNodes.length) body.append(meta);
 
   const actions = h('div', 'actions');
@@ -110,7 +110,7 @@ function rowElement(tier) {
 
 function render() {
   const ladder = document.getElementById('ladder');
-  ladder.replaceChildren(...[...TIERS].reverse().map(rowElement));
+  ladder.replaceChildren(...TIERS.map(rowElement));
   document.getElementById('fab').hidden = state.view !== 'ladder';
   for (const button of document.querySelectorAll('.view')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
@@ -182,6 +182,37 @@ for (const button of document.querySelectorAll('.view')) {
     render();
   });
 }
+
+const layoutButton = document.querySelector('#layout');
+const LAYOUT_KEY = '5years.layout';
+
+function applyLayout(layout) {
+  const columns = layout === 'columns';
+  document.body.classList.toggle('is-columns', columns);
+  // The glyph shows the layout the button leads to, not the one you are in.
+  layoutButton.textContent = columns ? '▤' : '▥';
+  layoutButton.setAttribute('aria-label', columns ? 'Show rows' : 'Show columns');
+}
+
+function savedLayout() {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'columns' ? 'columns' : 'rows';
+  } catch {
+    return 'rows';
+  }
+}
+
+layoutButton.addEventListener('click', () => {
+  const next = document.body.classList.contains('is-columns') ? 'rows' : 'columns';
+  applyLayout(next);
+  try {
+    localStorage.setItem(LAYOUT_KEY, next);
+  } catch {
+    // Private mode keeps the choice for this visit only; the layout still works.
+  }
+});
+
+applyLayout(savedLayout());
 
 initDrag(ladder);
 
