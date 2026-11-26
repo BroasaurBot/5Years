@@ -79,14 +79,6 @@ button { font: inherit; color: inherit; }
   background: color-mix(in oklab, var(--ink) 4.5%, var(--page));
 }
 
-/* A row with room to spare spreads its cards evenly: one gap size between the
-   cards and at both ends. The gap goes to zero because `gap` would otherwise be
-   added on top of the distributed space, making the middle gaps wider than the
-   end ones. A row that fills the width takes the class off and scrolls with a
-   normal gap. */
-body:not(.is-columns) .cards { gap: 0; justify-content: space-evenly; }
-body:not(.is-columns) .cards.is-full { gap: .75rem; justify-content: flex-start; }
-
 .row-head {
   position: relative; z-index: 2;
   display: flex; align-items: center; justify-content: space-between;
