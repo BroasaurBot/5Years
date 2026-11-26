@@ -226,7 +226,7 @@ test('POST /api/link refuses two cards in the same timeframe', async () => {
 test('GET /api/me names the signed-in user and creates them once', async () => {
   const store = await fake();
   const first = await (await call(store, '/api/me')).json();
-  assert.deepEqual(first, { email: 'a@example.com', name: 'A' });
+  assert.deepEqual(first, { email: 'a@example.com', name: 'A', seen_intro: false });
   await call(store, '/api/me');
   assert.equal(store.users.filter((user) => user.email === 'a@example.com').length, 1);
 });
@@ -334,8 +334,19 @@ test('a create from another origin is refused', async () => {
 
 test('/api/me answers each person with their own name', async () => {
   const store = await fake();
-  assert.deepEqual(await (await call(store, '/api/me')).json(), { email: 'a@example.com', name: 'A' });
-  assert.deepEqual(await (await call(store, '/api/me', {}, bob)).json(), { email: 'b@example.com', name: 'B' });
+  assert.deepEqual(await (await call(store, '/api/me')).json(), { email: 'a@example.com', name: 'A', seen_intro: false });
+  assert.deepEqual(await (await call(store, '/api/me', {}, bob)).json(), { email: 'b@example.com', name: 'B', seen_intro: false });
+});
+
+test('the welcome is marked seen for that person only', async () => {
+  const store = await fake();
+  await call(store, '/api/me');
+  const seen = await call(store, '/api/me/seen', send('POST', {}));
+  assert.equal(seen.status, 200);
+  assert.deepEqual(await seen.json(), { seen_intro: true });
+  assert.equal((await (await call(store, '/api/me')).json()).seen_intro, true);
+  assert.equal((await (await call(store, '/api/me', {}, bob)).json()).seen_intro, false);
+  assert.equal((await call(store, '/api/me/seen', { method: 'GET' })).status, 404);
 });
 
 test('an email in another case is the same person', async () => {

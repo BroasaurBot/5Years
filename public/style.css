@@ -434,6 +434,45 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 }
 .layout:hover { color: var(--ink); transform: translateY(-1px); }
 
+/* The help mark is deliberately quiet: no outline, a grey that barely shows. */
+.help {
+  position: fixed; left: calc(var(--pad) + 56px);
+  bottom: calc(var(--pad) + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; z-index: 6;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: color-mix(in oklab, var(--muted) 48%, transparent);
+  font-size: 1.125rem; font-weight: 500; line-height: 1;
+  transition: color var(--ease);
+}
+.help:hover, .help:focus-visible { color: var(--muted); }
+
+#intro {
+  position: fixed; inset: 0; margin: auto;
+  width: min(680px, calc(100vw - 2rem));
+  height: fit-content; max-height: min(88vh, 880px); max-height: min(88dvh, 880px);
+  overflow: auto; border-radius: 18px;
+}
+.intro { display: grid; gap: .875rem; padding: clamp(1.25rem, 4vw, 1.875rem); }
+.intro-hello { margin: 0; font-size: .875rem; color: var(--muted); }
+.intro h2 { margin: 0; font-size: clamp(1.35rem, 3.5vw, 1.6rem); font-weight: 600; letter-spacing: -.02em; }
+.intro-lede { margin: 0; line-height: 1.5; color: color-mix(in oklab, var(--ink) 78%, var(--page)); }
+.intro-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; line-height: 1.45; }
+.intro-steps li::marker { color: var(--warm); }
+.intro-steps strong { font-weight: 600; }
+.intro-shot { margin: .25rem 0 0; display: grid; gap: .5rem; }
+.intro-shot img {
+  width: 100%; height: auto; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--page);
+}
+.intro-shot figcaption { font-size: .75rem; color: var(--muted); }
+.intro-start {
+  min-height: 48px; border: 1px solid var(--ink); border-radius: 12px; cursor: pointer;
+  background: var(--ink); color: #fff; font-size: .9375rem; font-weight: 600;
+  transition: background var(--ease);
+}
+.intro-start:hover { background: color-mix(in oklab, var(--ink) 88%, var(--warm)); }
+
 /* phones: title, completion, pencil. Nothing else competes for the card. */
 @media (max-width: 639px) {
   .card { flex: 0 0 133px; }

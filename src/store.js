@@ -6,6 +6,10 @@ export function createStore(db) {
       return (await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first()) ?? null;
     },
 
+    async markIntroSeen(userId) {
+      await db.prepare('UPDATE users SET seen_intro = 1 WHERE id = ?').bind(userId).run();
+    },
+
     async createUser(user) {
       await db
         .prepare('INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?)')

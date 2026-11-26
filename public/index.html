@@ -23,8 +23,27 @@
     <main id="ladder" class="ladder"></main>
 
 <button id="layout" class="layout" type="button" aria-label="Show columns">▥</button>
+<button id="help" class="help" type="button" aria-label="How this works">?</button>
 <button id="fab" class="fab" aria-label="Add a card">＋</button>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="intro" aria-labelledby="intro-title">
+  <div class="intro">
+    <p class="intro-hello">Welcome<span id="intro-name"></span>.</p>
+    <h2 id="intro-title">A plan that reaches five years</h2>
+    <p class="intro-lede">Most plans stop at the year. This one keeps five rows &mdash; today, this week, this month, this year, five years &mdash; and every card feeds the one above it, so what you finish today is visibly part of something that only becomes possible later.</p>
+    <ol class="intro-steps">
+      <li><strong>Add</strong> a card to the row it belongs to. The <span aria-hidden="true">&plus;</span> on a row adds one there.</li>
+      <li><strong>Link</strong> it to the effort it serves. The chain on a card is for picking the card it works towards.</li>
+      <li><strong>Mark it done</strong> as you go. Finished steps warm the cards above, so progress shows from the five-year row down.</li>
+    </ol>
+    <figure class="intro-shot">
+      <img src="/intro.png" alt="A board of five rows. Dotted orange lines join each card to the card it feeds." width="1280" height="800">
+      <figcaption>A board with a few things in it. The dotted lines are the links.</figcaption>
+    </figure>
+    <button class="intro-start" type="button">Start</button>
+  </div>
+</dialog>
 
 <dialog id="sheet" aria-label="Card">
   <div class="sheet-head">

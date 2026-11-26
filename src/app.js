@@ -118,7 +118,12 @@ export function createApp(store, { sealer, identity } = {}) {
           : null;
 
         if (url.pathname === '/api/me' && request.method === 'GET') {
-          return json({ email: user.email, name: user.name });
+          return json({ email: user.email, name: user.name, seen_intro: Boolean(user.seen_intro) });
+        }
+
+        if (url.pathname === '/api/me/seen' && request.method === 'POST') {
+          await store.markIntroSeen(user.id);
+          return json({ seen_intro: true });
         }
 
         if (url.pathname === '/api/items') {

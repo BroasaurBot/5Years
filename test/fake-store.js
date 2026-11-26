@@ -21,6 +21,11 @@ export function createFakeStore(seed = [], users = []) {
       return people.find((user) => user.email === email) ?? null;
     },
 
+    async markIntroSeen(userId) {
+      const user = people.find((row) => row.id === userId);
+      if (user) user.seen_intro = 1;
+    },
+
     async createUser(user) {
       if (people.some((row) => row.email === user.email)) throw new Error('exists');
       people.push({ ...user });

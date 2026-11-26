@@ -449,6 +449,13 @@ async function load() {
 }
 
 // The welcome: a name is enough, and the address stays in the tooltip.
+let introHandled = false;
+
+function openIntro() {
+  const dialog = document.getElementById('intro');
+  if (!dialog.open) dialog.showModal();
+}
+
 async function showWho() {
   try {
     const me = await request('/api/me');
@@ -457,10 +464,23 @@ async function showWho() {
     who.title = `Signed in as ${me.email}`;
     who.setAttribute('aria-label', `Signed in as ${me.email}`);
     who.hidden = false;
+    document.getElementById('intro-name').textContent = me.name ? `, ${me.name}` : '';
+    if (!me.seen_intro && !introHandled) openIntro();
   } catch {
     // The board already reports what went wrong; the name is not worth a second toast.
   }
 }
+
+const intro = document.getElementById('intro');
+intro.querySelector('.intro-start').addEventListener('click', () => intro.close());
+document.querySelector('#help').addEventListener('click', openIntro);
+// Dismissing it any way counts: it is an introduction, not a gate.
+intro.addEventListener('close', () => {
+  introHandled = true;
+  request('/api/me/seen', { method: 'POST', body: {} }).catch(() => {
+    // Offline or signed out: it will be offered again next time, which is fine.
+  });
+});
 
 Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast, reasonText });
 
