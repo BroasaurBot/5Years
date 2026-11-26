@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; }
 
 /* card */
 .card {
-  flex: 0 0 272px; scroll-snap-align: start;
+  flex: 0 0 245px; scroll-snap-align: start;
   /* Narrow by default, wider only when a single word cannot fit. */
   min-width: min-content; max-width: 100%;
   display: grid;
@@ -155,7 +155,7 @@ body.is-dragging .card { cursor: grabbing; }
   font-size: .75rem; color: var(--muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   /* A long parent name ellipsises instead of widening the card. */
-  flex: 0 1 auto; min-width: 0; max-width: 12.5rem;
+  flex: 0 1 auto; min-width: 0; max-width: 11rem;
 }
 .chip.done-parent { opacity: .8; font-style: italic; }
 
@@ -371,7 +371,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 
 /* phones: title, completion, pencil. Nothing else competes for the card. */
 @media (max-width: 639px) {
-  .card { flex: 0 0 148px; }
+  .card { flex: 0 0 133px; }
   .body { padding: .75rem 0 .5rem .875rem; }
   .title { font-size: .9375rem; -webkit-line-clamp: 3; padding: .75rem 0; margin: -.75rem 0; }
   .card .note, .card .link, .card .chip:not(.date) { display: none; }
