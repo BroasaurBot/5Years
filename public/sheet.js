@@ -24,6 +24,7 @@ const closeButton = sheet.querySelector('.sheet-close');
 
 let editor = null;
 let opener = null;
+let openedScroll = 0;
 let saving = false;
 
 const items = () => window.state.items;
@@ -57,7 +58,11 @@ export function openSheet({
   // before you have read what is in it. showModal() focuses the close button.
   if (!sheet.open) {
     opener = document.activeElement;
+    openedScroll = window.scrollY;
     sheet.showModal();
+    // showModal() scrolls the page to the dialog's start, which on a phone is a
+    // jump to the top from wherever the card was.
+    requestAnimationFrame(() => window.scrollTo(0, openedScroll));
   }
 }
 
@@ -440,7 +445,11 @@ sheet.addEventListener('close', () => {
       ? document.querySelector(`[data-open="${CSS.escape(closing.id)}"]`)
       : null;
   opener = null;
-  setTimeout(() => home?.isConnected && home.focus({ preventScroll: true }), 0);
+  const pageY = openedScroll;
+  setTimeout(() => {
+    if (home?.isConnected) home.focus({ preventScroll: true });
+    window.scrollTo(0, pageY);
+  }, 0);
   if (closing?.id && closing.pendingTier && closing.pendingTier !== closing.tier) {
     patchItem(closing.id, { tier: closing.pendingTier });
   }

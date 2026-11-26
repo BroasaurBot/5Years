@@ -147,6 +147,7 @@ function render() {
     }]),
   );
   const sideways = ladder.scrollLeft;
+  const pageY = window.scrollY;
 
   ladder.replaceChildren(...TIERS.map(rowElement));
 
@@ -157,6 +158,9 @@ function render() {
     list.scrollTop = saved.top;
   }
   if (sideways) ladder.scrollLeft = sideways;
+  // Rebuilding the rows momentarily empties the page, and the browser clamps
+  // the scroll to the shorter height. Put the page back where it was.
+  if (pageY && window.scrollY !== pageY) window.scrollTo(0, pageY);
 
   if (focus) {
     const next = ladder.querySelector(`[data-${focus.key}="${CSS.escape(focus.id)}"]`);
