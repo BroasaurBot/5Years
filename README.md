@@ -28,6 +28,16 @@ stored. No build step, no framework, one Worker and one D1 database.
 - **Refusals are spoken.** A card cannot be moved above its own steps ("3 steps are in
   the way"), a parent must sit in a longer timeframe, a title cannot be empty. Nothing is
   unlinked behind your back.
+- **Link by picking.** The chain button highlights that card, then you press the card it
+  should join; a moment later they are linked. A new link also slides the child into the
+  parent's column, and every card that moves glides into place rather than jumping.
+- **Threads.** A faint dotted line joins each card to the card it feeds. It is drawn
+  behind the cards, so it disappears under them, and darker through its middle, so a line
+  passing behind a card cannot be mistaken for one that ends there.
+- **Edges say what is hidden.** When a row runs past the screen, the titles of the nearest
+  hidden cards sit at that edge — five of them on a desktop, two on a phone.
+- **A first-run walkthrough** explains the ladder in five lines with a picture of a filled
+  board; the `?` beside the layout button reopens it at any time.
 - **Done view** holds finished cards, newest first, with a reopen button.
 - **Two layouts.** Rows by default, or columns (Today on the left) with a button beside the
   add button. The choice is remembered on that device.
@@ -41,7 +51,7 @@ npm install
 cp .dev.vars.example .dev.vars   # then fill in both values
 npm run db:local                 # apply migrations to the local D1 database
 npm run dev                      # http://localhost:8787
-npm test                         # 91 tests, no network needed
+npm test                         # 94 tests, no network needed
 ```
 
 `.dev.vars` (gitignored) does two jobs on your machine only:
@@ -67,8 +77,9 @@ npm run db:remote                    # applies migrations, tracked in d1_migrati
 npm run deploy                       # Worker + assets
 ```
 
-`TEAM_DOMAIN` lives in `wrangler.jsonc`. Without `POLICY_AUD` the Worker trusts nobody and
-answers `401`; it will not fall back to accepting any token from the team.
+`TEAM_DOMAIN` lives in `wrangler.jsonc`; on a fork, point it at your own Zero Trust team.
+Without `POLICY_AUD` the Worker trusts nobody and answers `401`; it will not fall back to
+accepting any token from the team.
 
 Access is the front door: **Workers & Pages → 5years → Settings → Domains & Routes →
 Cloudflare Access → Enable**. Add each person's email to the policy. Their first visit
@@ -135,6 +146,24 @@ Errors: `400 bad-json`, `401 unauthenticated`, `403 bad-origin`, `404 not-found`
 
 An id on someone else's board answers exactly like an id that does not exist, so the API
 cannot be used to discover other boards.
+
+## What is in this repository
+
+Nothing tracked here is a credential or a key.
+
+- `DATA_KEY` and `POLICY_AUD` are Worker **secrets** (`wrangler secret put`): write-only,
+  not readable back, and absent from `wrangler.jsonc`.
+- `.dev.vars` holds the local stand-ins — your own email and a throwaway key — and is
+  gitignored from the first commit. `.dev.vars.example` carries placeholders.
+- `wrangler.jsonc` does carry the D1 `database_id`, the Worker name and `TEAM_DOMAIN`.
+  These are identifiers, not keys: the team domain is visible to anyone who visits the
+  deployed URL and is redirected to Access, and a database id reads nothing without an
+  account that can reach it.
+- The full history was searched for key-shaped strings (`git log -p --all`); the only
+  hits are npm integrity hashes in `package-lock.json`.
+
+If you fork this, replace `TEAM_DOMAIN`, create your own D1 database and set your own
+`DATA_KEY` — the id in `wrangler.jsonc` will not resolve for you.
 
 ## Who can see what
 
