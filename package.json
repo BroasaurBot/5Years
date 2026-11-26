@@ -7,7 +7,10 @@
     "deploy": "wrangler deploy --config wrangler.local.jsonc",
     "test": "node --test",
     "db:local": "wrangler d1 migrations apply 5years --local --config wrangler.local.jsonc",
-    "db:remote": "wrangler d1 migrations apply 5years --remote --config wrangler.local.jsonc"
+    "db:remote": "wrangler d1 migrations apply 5years --remote --config wrangler.local.jsonc",
+    "db:query": "wrangler d1 execute 5years --remote --config wrangler.local.jsonc --command",
+    "secret:data-key": "wrangler secret put DATA_KEY --config wrangler.local.jsonc",
+    "secret:policy-aud": "wrangler secret put POLICY_AUD --config wrangler.local.jsonc"
   },
   "devDependencies": {
     "wrangler": "^4"

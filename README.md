@@ -75,8 +75,8 @@ Local data lives in `.wrangler/` and survives restarts. `npm run db:local` is
 ## Deploy
 
 ```bash
-npx wrangler secret put DATA_KEY   --config wrangler.local.jsonc  # 32 bytes, base64 — keep a copy
-npx wrangler secret put POLICY_AUD --config wrangler.local.jsonc  # the Access application's audience tag
+npm run secret:data-key              # 32 bytes, base64 — keep a copy
+npm run secret:policy-aud            # the Access application's audience tag
 npm run db:remote                    # applies migrations, tracked in d1_migrations
 npm run deploy                       # Worker + assets
 ```
@@ -92,7 +92,7 @@ creates an empty board for them; there is no invitation flow inside the app.
 Take a backup before a migration that drops tables:
 
 ```bash
-npx wrangler d1 execute 5years --remote --command "SELECT * FROM items" > items-backup.json
+npm run db:query -- "SELECT * FROM items" > items-backup.json
 ```
 
 `items-backup.json` holds ciphertext, not words, but it is still data — keep it out of git.
@@ -180,7 +180,7 @@ rules need them.
 So the words are unreadable in the dashboard and in `wrangler d1 execute`:
 
 ```bash
-npx wrangler d1 execute 5years --remote --command "SELECT title FROM items LIMIT 3"
+npm run db:query -- "SELECT title FROM items LIMIT 3"
 # v1.…
 ```
 
