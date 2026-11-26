@@ -428,3 +428,14 @@ body.is-columns .card { flex: 0 0 auto; min-width: 0; }
   stroke-dasharray: .5 9; stroke-linecap: round;
 }
 .link-dot { fill: hsl(8 78% 58% / .45); }
+
+/* Picking a pair to link: a warm ring on the card you started from, and on the
+   card you just chose, until the board redraws. */
+.card.picking,
+.card.picking-pair {
+  box-shadow: 0 0 0 2px var(--warm), var(--shadow);
+  border-color: color-mix(in oklab, var(--warm) 55%, var(--line));
+}
+body.is-picking .card,
+body.is-picking .card .done,
+body.is-picking .card .edit { cursor: pointer; }

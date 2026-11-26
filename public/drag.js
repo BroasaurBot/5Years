@@ -14,6 +14,8 @@ export function initDrag(ladder) {
 function onDown(event) {
   if (event.pointerType === 'touch') return; // a finger means scroll, never drag
   if (event.button !== 0 || window.state.view !== 'ladder') return;
+  // While a pair is being picked, a press selects rather than drags.
+  if (document.body.classList.contains('is-picking')) return;
   const card = event.target.closest('.card');
   if (!card || event.target.closest(INTERACTIVE)) return;
   // Without this the browser starts selecting text under the pointer, so a

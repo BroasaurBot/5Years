@@ -185,6 +185,56 @@ function queueLinks() {
   if (!frame) frame = requestAnimationFrame(drawLinks);
 }
 
+// Linking by picking two cards on the board: the first press marks where you
+// start, the second completes the pair, and the server decides which of the two
+// is the parent from their timeframes -- the same rule the sheet's search uses.
+let picking = null;
+let pickTimer;
+
+function paintPicking() {
+  for (const card of document.querySelectorAll('.card')) {
+    card.classList.toggle('picking', card.dataset.id === picking?.first);
+    card.classList.toggle('picking-pair', card.dataset.id === picking?.second);
+  }
+  document.body.classList.toggle('is-picking', Boolean(picking));
+}
+
+function stopPicking() {
+  clearTimeout(pickTimer);
+  picking = null;
+  paintPicking();
+  hideToast();
+}
+
+function startPicking(id) {
+  clearTimeout(pickTimer);
+  picking = { first: id, second: null };
+  paintPicking();
+  showToast('Pick the card it should link to. Esc cancels.');
+}
+
+function pick(id) {
+  if (!picking) return;
+  if (id === picking.first) return stopPicking();
+  picking.second = id;
+  paintPicking();
+  clearTimeout(pickTimer);
+  // A beat with both cards lit, so the pair is legible before the board redraws.
+  pickTimer = setTimeout(async () => {
+    const first = picking.first;
+    const second = picking.second;
+    stopPicking();
+    try {
+      state.items = (await request('/api/link', { method: 'POST', body: { a: first, b: second } })).items;
+      render();
+      showToast('Linked.');
+    } catch (error) {
+      showToast(reasonText(error));
+      await load();
+    }
+  }, 550);
+}
+
 function render() {
   const ladder = document.getElementById('ladder');
   const focus = focusKeyOf(document.activeElement);
@@ -225,6 +275,7 @@ function render() {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
   }
   queueLinks();
+  paintPicking();
 }
 
 addEventListener('scroll', queueLinks, { capture: true, passive: true });
@@ -253,6 +304,11 @@ function hostToast() {
 }
 
 let toastTimer;
+function hideToast() {
+  clearTimeout(toastTimer);
+  document.getElementById('toast').classList.remove('show');
+}
+
 function showToast(message) {
   hostToast();
   const toast = document.getElementById('toast');
@@ -317,17 +373,34 @@ const ladder = document.querySelector('#ladder');
 ladder.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   const card = event.target.closest('.card');
+  if (picking) {
+    // While picking, any press on a card is a selection, not its usual action.
+    if (button?.dataset.link) return stopPicking();
+    if (card) return pick(card.dataset.id);
+    return stopPicking();
+  }
   if (button?.dataset.done) return toggleDone(button.dataset.done);
-  if (button?.dataset.link) return openLink(button.dataset.link);
+  if (button?.dataset.link) return startPicking(button.dataset.link);
   if (button?.dataset.add) return openSheet({ mode: 'create', tier: button.dataset.add, lockTier: true });
   const id = button?.dataset.open ?? button?.dataset.edit ?? card?.dataset.id;
   if (id) openSheet({ id });
 });
 
-document.querySelector('#fab').addEventListener('click', () => openSheet({ mode: 'create', tier: 'today' }));
+document.querySelector('#fab').addEventListener('click', () => {
+  stopPicking();
+  openSheet({ mode: 'create', tier: 'today' });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && picking) {
+    event.preventDefault();
+    stopPicking();
+  }
+});
 
 for (const button of document.querySelectorAll('.view')) {
   button.addEventListener('click', () => {
+    stopPicking();
     state.view = button.dataset.view;
     render();
   });
