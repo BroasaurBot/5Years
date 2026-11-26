@@ -111,6 +111,7 @@ button { font: inherit; color: inherit; }
   min-width: min-content; max-width: 100%;
   display: grid;
   grid-template-columns: 1fr 44px;
+  grid-template-rows: 1fr auto;
   grid-template-areas: "body actions" "done done";
   background: color-mix(in oklab, var(--warm) var(--tint, 0%), var(--surface));
   border: 1px solid color-mix(in oklab, var(--warm) var(--tint, 0%), var(--line));
