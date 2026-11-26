@@ -183,8 +183,17 @@ function drawLinks() {
     const d = columns
       ? `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`
       : `M ${from.x} ${from.y} C ${from.x} ${from.y + bend}, ${to.x} ${to.y - bend}, ${to.x} ${to.y}`;
+    // Each thread is lighter where it leaves a card and darker through its
+    // middle, so a run passing behind a card is not mistaken for an end.
+    const gradient = `lg${parts.length}`;
     parts.push(
-      `<path class="link-line" d="${d}"/>` +
+      `<linearGradient id="${gradient}" gradientUnits="userSpaceOnUse"` +
+        ` x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}">` +
+        `<stop offset="0" stop-color="hsl(8 78% 60%)" stop-opacity=".42"/>` +
+        `<stop offset=".5" stop-color="hsl(8 85% 36%)" stop-opacity=".62"/>` +
+        `<stop offset="1" stop-color="hsl(8 78% 60%)" stop-opacity=".42"/>` +
+        `</linearGradient>` +
+        `<path class="link-line" style="stroke:url(#${gradient})" d="${d}"/>` +
         `<circle class="link-dot" cx="${from.x}" cy="${from.y}" r="3.4"/>` +
         `<circle class="link-dot" cx="${to.x}" cy="${to.y}" r="3.4"/>`,
     );
