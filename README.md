@@ -19,7 +19,7 @@ stored. No build step, no framework, one Worker and one D1 database.
 - **Warmth from finished steps.** The card's colour is mixed from the accent by the share
   of its steps that are done, never merely from having steps: the card with the
   most finished work is the yardstick — it warms steadily to ten done steps and
-  then holds at 15%, and every other card is measured against it (at most 15%,
+  then holds at 18%, and every other card is measured against it (at most 18%,
   and only once something is done). Having
   children does not warm it.
 - **Progress counts every step below.** Completing a card asks first if steps are still
