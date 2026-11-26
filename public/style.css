@@ -450,11 +450,19 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 }
 .help:hover, .help:focus-visible { color: var(--muted); }
 
+/* Centred by transform rather than inset+margin:auto so it cannot depend on
+   how an engine resolves height:auto against both insets. */
 #intro {
-  position: fixed; inset: 0; margin: auto;
+  /* The UA gives dialog margin:auto; with left/top at 50% that margin would
+     shift the box by another half, so it is pinned to zero. */
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0;
   width: min(680px, calc(100vw - 2rem));
-  height: fit-content; max-height: min(88vh, 880px); max-height: min(88dvh, 880px);
+  max-height: min(88vh, 880px); max-height: min(88dvh, 880px);
   overflow: auto; border-radius: 18px;
+}
+#intro:focus { outline: none; }
+#intro.is-plain {
+  z-index: 40; box-shadow: 0 24px 60px hsl(30 20% 12% / .25);
 }
 .intro { display: grid; gap: .875rem; padding: clamp(1.25rem, 4vw, 1.875rem); }
 .intro-hello { margin: 0; font-size: .875rem; color: var(--muted); }

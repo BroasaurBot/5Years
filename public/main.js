@@ -450,7 +450,21 @@ let introHandled = false;
 
 function openIntro() {
   const dialog = document.getElementById('intro');
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) return;
+  // showModal is the point of a <dialog>, but a browser without it would make
+  // this button look broken rather than leave a plain box, so fall back.
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+    // showModal focuses the first focusable child, which here is Start at the
+    // bottom of a long panel: the browser scrolled the intro past its own title.
+    // Focus the panel itself instead, and start at the top.
+    dialog.scrollTop = 0;
+    dialog.focus({ preventScroll: true });
+  } else {
+    dialog.setAttribute('open', '');
+    dialog.classList.add('is-plain');
+    dialog.style.display = 'block';
+  }
 }
 
 async function showWho() {
@@ -470,13 +484,25 @@ async function showWho() {
 
 const intro = document.getElementById('intro');
 intro.querySelector('.intro-start').addEventListener('click', () => intro.close());
-document.querySelector('#help').addEventListener('click', openIntro);
+// Delegated: the button keeps working if the header is ever rendered again.
+document.addEventListener('click', (event) => {
+  if (event.target.closest('#help')) openIntro();
+});
 // Dismissing it any way counts: it is an introduction, not a gate.
 intro.addEventListener('close', () => {
   introHandled = true;
   request('/api/me/seen', { method: 'POST', body: {} }).catch(() => {
     // Offline or signed out: it will be offered again next time, which is fine.
   });
+});
+
+// One person's board has no telemetry, so a thrown error would otherwise be
+// invisible: say it, rather than leaving a control that quietly does nothing.
+window.addEventListener('error', (event) => {
+  showToast(`Something failed: ${event.message || 'unknown error'}`);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  showToast(`Something failed: ${event.reason?.message || 'unknown error'}`);
 });
 
 Object.assign(window, { state, TIERS, LABELS, render, load, request, showToast, reasonText });
