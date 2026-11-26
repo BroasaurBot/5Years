@@ -44,7 +44,7 @@ function linkIcon() {
 
 // The warmest card is the yardstick: it reaches full warmth at ten finished
 // steps and stays there, so the rest of the board is read against it.
-const WARM_MAX = 11;
+const WARM_MAX = 15;
 let warmest = 10;
 
 function cardElement(item) {
