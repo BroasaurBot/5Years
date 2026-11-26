@@ -465,7 +465,7 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   z-index: 40; box-shadow: 0 24px 60px hsl(30 20% 12% / .25);
 }
 .intro { display: grid; gap: .875rem; padding: clamp(1.25rem, 4vw, 1.875rem); }
-.intro-hello { margin: 0; font-size: .875rem; color: var(--muted); }
+.intro-hello { color: var(--muted); margin-right: .15em; }
 .intro h2 { margin: 0; font-size: clamp(1.35rem, 3.5vw, 1.6rem); font-weight: 600; letter-spacing: -.02em; }
 .intro-lede { margin: 0; line-height: 1.5; color: color-mix(in oklab, var(--ink) 78%, var(--page)); }
 .intro-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .5rem; line-height: 1.45; }
@@ -473,7 +473,9 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 .intro-steps strong { font-weight: 600; }
 .intro-shot { margin: 0; display: grid; gap: .5rem; }
 .intro-shot img {
-  width: 100%; height: auto; border-radius: 12px;
+  /* A little narrower than the text, so the picture sits inside the panel
+     rather than running edge to edge. */
+  width: calc(100% - 2rem); justify-self: center; height: auto; border-radius: 12px;
   border: 1px solid var(--line); background: var(--page);
 }
 .intro-shot figcaption { font-size: .75rem; color: var(--muted); }
