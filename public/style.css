@@ -292,13 +292,18 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
 .f-note { resize: vertical; min-height: 3.25rem; }
 .f-title:hover, .f-note:hover { border-color: color-mix(in oklab, var(--ink) 18%, var(--line)); }
 
+/* Two exits of equal weight: the everyday one outlined, the one that closes
+   the sheet filled. */
+.f-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.f-actions:not(:has(> :not([hidden]))) { display: none; }
 .f-done {
-  min-height: 48px; border: 0; border-radius: 12px; cursor: pointer;
-  background: var(--ink); color: #fff; font-weight: 600;
-  transition: background var(--ease);
+  min-height: 48px; border: 1px solid var(--ink); border-radius: 12px; cursor: pointer;
+  background: var(--surface); color: var(--ink); font-size: .9375rem; font-weight: 600;
+  transition: background var(--ease), border-color var(--ease), color var(--ease);
 }
-.f-done:hover { background: color-mix(in oklab, var(--ink) 88%, var(--warm)); }
-.f-done.is-reopen { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.f-done:hover { background: color-mix(in oklab, var(--warm) 10%, var(--surface)); border-color: var(--warm); }
+.f-done.is-reopen { border-color: var(--line); color: var(--muted); font-weight: 500; }
+.f-done.is-reopen:hover { border-color: var(--warm); color: var(--ink); }
 
 /* The timeframe pills are the one row on the sheet that reads as a choice, so
    they sit centred, of even width, with the current one lit. */
