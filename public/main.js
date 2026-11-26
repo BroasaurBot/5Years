@@ -121,7 +121,14 @@ function rowElement(tier) {
   if (cards.length === 0) list.append(h('li', 'empty', state.view === 'done' ? 'Nothing done yet' : 'Nothing yet'));
   else cards.forEach((item) => list.append(cardElement(item)));
 
-  section.append(head, list);
+  const start = h('div', 'hints hints-start');
+  const end = h('div', 'hints hints-end');
+  start.setAttribute('aria-hidden', 'true');
+  end.setAttribute('aria-hidden', 'true');
+  start.append(h('ul'));
+  end.append(h('ul'));
+
+  section.append(head, list, start, end);
   return section;
 }
 
@@ -236,6 +243,45 @@ function pick(id) {
 }
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = window.matchMedia('(max-width: 639px)');
+
+// A row that runs past the screen edge gets a short list of what is out there,
+// so you can see the shape of a board without hunting along it. It is a label,
+// not a control: pointer-events stay off and the screen reader skips it.
+let hintFrame = 0;
+
+function fillHints(container, titles) {
+  container.querySelector('ul').replaceChildren(...titles.map((title) => h('li', null, title)));
+  container.classList.toggle('show', titles.length > 0);
+}
+
+function paintHints() {
+  const columns = document.body.classList.contains('is-columns');
+  const limit = columns || narrow.matches ? 2 : 5;
+  for (const row of document.querySelectorAll('.row')) {
+    const list = row.querySelector('.cards');
+    const box = list.getBoundingClientRect();
+    const cards = [...list.querySelectorAll('.card')];
+    const title = (card) => card.querySelector('.title').textContent;
+    const boxOf = (card) => card.getBoundingClientRect();
+    const before = cards.filter((card) => (columns
+      ? boxOf(card).bottom <= box.top + 2
+      : boxOf(card).right <= box.left + 2)).map(title);
+    const after = cards.filter((card) => (columns
+      ? boxOf(card).top >= box.bottom - 2
+      : boxOf(card).left >= box.right - 2)).map(title);
+    fillHints(row.querySelector('.hints-start'), before.slice(-limit).reverse());
+    fillHints(row.querySelector('.hints-end'), after.slice(0, limit));
+  }
+}
+
+function queueHints() {
+  if (hintFrame) return;
+  hintFrame = requestAnimationFrame(() => {
+    hintFrame = 0;
+    paintHints();
+  });
+}
 
 function render() {
   const ladder = document.getElementById('ladder');
@@ -308,11 +354,18 @@ function render() {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
   }
   queueLinks();
+  queueHints();
   paintPicking();
 }
 
-addEventListener('scroll', queueLinks, { capture: true, passive: true });
-addEventListener('resize', queueLinks);
+addEventListener('scroll', () => {
+  queueLinks();
+  queueHints();
+}, { capture: true, passive: true });
+addEventListener('resize', () => {
+  queueLinks();
+  queueHints();
+});
 
 function reasonText(error) {
   if (error.reason === 'blocked-by-steps') {

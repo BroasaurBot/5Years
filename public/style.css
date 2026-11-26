@@ -71,6 +71,7 @@ button { font: inherit; color: inherit; }
 /* Each row is one soft grey tray with its label bar on top, so the five
    positions read apart without alternating stripes. */
 .row {
+  position: relative;
   min-width: 0;
   margin-inline: clamp(.5rem, 2vw, 1rem);
   padding-bottom: .25rem;
@@ -131,6 +132,44 @@ button { font: inherit; color: inherit; }
 body.is-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 body.is-dragging .card { cursor: grabbing; }
 .row.drop-target { background: color-mix(in oklab, var(--warm) 11%, var(--page)); }
+
+/* What is off the edge of a row: a short list of the nearest titles, faded in
+   from the page so a card underneath is still legible. */
+.hints {
+  position: absolute; z-index: 2; display: none;
+  align-items: center; pointer-events: none;
+  font-size: .75rem; line-height: 1.35; color: var(--muted);
+}
+.hints.show { display: flex; }
+.hints ul { margin: 0; padding-left: .95rem; list-style: disc; min-width: 0; }
+.hints li {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 82px;
+}
+.hints-start {
+  left: 0; top: 52px; bottom: 6px; width: 104px; padding-left: .6rem;
+  background: linear-gradient(to right, var(--page) 72%, transparent);
+}
+.hints-end {
+  right: 0; top: 52px; bottom: 6px; width: 104px; padding-left: .2rem;
+  background: linear-gradient(to left, var(--page) 72%, transparent);
+}
+body.is-columns .hints { left: 0; right: 0; width: auto; padding: 0 .75rem; }
+body.is-columns .hints-start {
+  top: 52px; bottom: auto; height: 84px;
+  align-items: flex-start; padding-top: .5rem;
+  background: linear-gradient(to bottom, var(--page) 60%, transparent);
+}
+body.is-columns .hints-end {
+  top: auto; bottom: 6px; height: 84px;
+  align-items: flex-end; padding-bottom: .5rem;
+  background: linear-gradient(to top, var(--page) 60%, transparent);
+}
+@media (max-width: 639px) {
+  .hints { font-size: .6875rem; }
+  .hints-start, .hints-end { width: 76px; }
+  .hints li { max-width: 62px; }
+}
 .card.is-done { opacity: .72; }
 
 .body {
