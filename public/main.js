@@ -265,6 +265,10 @@ function paintHints() {
   const limit = columns || narrow.matches ? 2 : 5;
   for (const row of document.querySelectorAll('.row')) {
     const list = row.querySelector('.cards');
+    const full = columns
+      ? list.scrollHeight > list.clientHeight + 1
+      : list.scrollWidth > list.clientWidth + 1;
+    list.classList.toggle('is-full', full);
     const box = list.getBoundingClientRect();
     const cards = [...list.querySelectorAll('.card')];
     const title = (card) => card.querySelector('.title').textContent;
