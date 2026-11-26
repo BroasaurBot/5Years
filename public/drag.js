@@ -16,6 +16,9 @@ function onDown(event) {
   if (event.button !== 0 || window.state.view !== 'ladder') return;
   const card = event.target.closest('.card');
   if (!card || event.target.closest(INTERACTIVE)) return;
+  // Without this the browser starts selecting text under the pointer, so a
+  // drag paints the row blue on its way past.
+  event.preventDefault();
   drag = {
     card,
     id: card.dataset.id,

@@ -125,7 +125,7 @@ button { font: inherit; color: inherit; }
   pointer-events: none; transition: none;
   box-shadow: 0 18px 40px -12px hsl(30 20% 20% / 35%);
 }
-body.is-dragging { cursor: grabbing; user-select: none; }
+body.is-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 body.is-dragging .card { cursor: grabbing; }
 .row.drop-target { background: color-mix(in oklab, var(--warm) 11%, var(--page)); }
 .card.is-done { opacity: .72; }
