@@ -14,6 +14,7 @@ const parentValue = parentButton.querySelector('.f-parent-value');
 const childButton = sheet.querySelector('.f-child');
 const deleteButton = sheet.querySelector('.f-delete');
 const addButton = sheet.querySelector('.f-add');
+const saveButton = sheet.querySelector('.f-save');
 const mainPane = sheet.querySelector('.pane-main');
 const parentPane = sheet.querySelector('.pane-parent');
 const candidates = sheet.querySelector('.candidates');
@@ -111,6 +112,7 @@ function paint() {
   doneButton.classList.toggle('is-reopen', Boolean(item?.done_at));
   deleteButton.hidden = !item;
   addButton.hidden = Boolean(item);
+  saveButton.hidden = !item;
   childButton.hidden = !item || tier === 'today';
   const parentId = currentParentId();
   parentValue.textContent = parentId ? find(parentId)?.title ?? 'Nothing yet' : 'Nothing yet';
@@ -387,6 +389,30 @@ addButton.addEventListener('click', async () => {
     if (!(await save({ note: noteInput.value }))) return;
   }
   sheet.close();
+});
+
+// The fields save themselves on blur and the timeframe on close, so this is a
+// deliberate exit: flush anything still focused, then close the way X does.
+saveButton.addEventListener('click', async () => {
+  if (!editor?.id || saving) return;
+  const item = find(editor.id);
+  if (!item) return;
+  const title = titleInput.value.trim();
+  if (!title) {
+    window.showToast('A card needs a title.');
+    titleInput.focus();
+    return;
+  }
+  const patch = {};
+  if (title !== item.title) patch.title = title;
+  if (noteInput.value !== item.note) patch.note = noteInput.value;
+  saving = true;
+  try {
+    if (Object.keys(patch).length && !(await save(patch))) return;
+    sheet.close();
+  } finally {
+    saving = false;
+  }
 });
 
 // A drag that starts inside the sheet and ends on the backdrop must not close it,
