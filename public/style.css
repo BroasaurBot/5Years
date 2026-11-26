@@ -212,15 +212,20 @@ body.is-dragging .card { cursor: grabbing; }
 dialog { border: 0; padding: 0; color: var(--ink); background: var(--surface); }
 dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px); }
 
+/* Fixed to the viewport and centred on it: a sheet opened from a card far
+   down the page belongs where the eye already is, not where the page happens
+   to be scrolled to. */
 #sheet {
-  position: relative;
+  position: fixed; inset: 0; margin: auto;
+  height: fit-content;
   width: min(560px, calc(100vw - 2rem));
   max-height: min(86vh, 760px);
+  max-height: min(86dvh, 760px);
   border-radius: 18px; overflow: auto;
   box-shadow: 0 24px 60px hsl(30 20% 15% / .22);
 }
 @media (max-width: 639px) {
-  #sheet { width: 100%; margin: auto auto 0; border-radius: 20px 20px 0 0; max-height: 90vh; }
+  #sheet { width: calc(100vw - 1.5rem); max-height: 88vh; max-height: 88dvh; }
 }
 
 .sheet-head { display: flex; justify-content: flex-end; padding: .5rem .5rem 0; }
