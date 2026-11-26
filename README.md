@@ -1,88 +1,182 @@
 # 5 Years
 
-A five-row ladder — **Today → This week → This month → This year → Five years**, top to
-bottom — where every card works towards one card further down, so a thing done today
-visibly reaches something that is only possible in five years. A card warms faintly as
-the steps under it are finished.
+A private ladder for a five-year plan. Five rows — **Today → This week → This month →
+This year → Five years** — and every card works towards one card further down, so a thing
+done today visibly reaches something that is only possible in five years. A card warms
+faintly as the steps under it are finished.
+
+One board per person, behind Cloudflare Access, with the card text encrypted before it is
+stored. No build step, no framework, one Worker and one D1 database.
+
+![The ladder at 1280](docs/screenshots/ladder-1280.png)
+
+## What it does
+
+- **Five rows, five columns.** Each row scrolls sideways; cards are ordered by hand.
+- **One parent, always upwards.** A card feeds at most one card in a longer timeframe.
+  Linking works from either end: pick a longer goal and this card feeds it, pick a tighter
+  card and that card becomes a step under this one.
+- **Warmth from finished steps.** The card's colour is mixed from the accent by the share
+  of its steps that are done (at most 14%, and only once something is done). Having
+  children does not warm it.
+- **Progress counts every step below.** Completing a card asks first if steps are still
+  open; they stay where they are and keep the parent's name. A finished parent is marked
+  on its children's chips with its completion date.
+- **Refusals are spoken.** A card cannot be moved above its own steps ("3 steps are in
+  the way"), a parent must sit in a longer timeframe, a title cannot be empty. Nothing is
+  unlinked behind your back.
+- **Done view** holds finished cards, newest first, with a reopen button.
+- **Two layouts.** Rows by default, or columns (Today on the left) with a button beside the
+  add button. The choice is remembered on that device.
+- **Dragging** works with a mouse or pen. On a phone the sheet's **＋ Make child** is the
+  path to a linked step, because a horizontal row has to stay scrollable.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:8787
-npm test           # 91 tests, no network needed
-npm run db:local   # apply the migrations to the local D1 database
+cp .dev.vars.example .dev.vars   # then fill in both values
+npm run db:local                 # apply migrations to the local D1 database
+npm run dev                      # http://localhost:8787
+npm test                         # 91 tests, no network needed
 ```
 
-Local data lives in `.wrangler/` and survives restarts. Copy
-`.dev.vars.example` to `.dev.vars` first: it names you for local requests
-(`LOCAL_USER`) and holds the key that seals card text (`DATA_KEY`).
+`.dev.vars` (gitignored) does two jobs on your machine only:
+
+```dotenv
+LOCAL_USER=you@example.com
+DATA_KEY=<32 random bytes, base64>
+```
+
+Generate a key with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+`LOCAL_USER` is honoured only for requests to `localhost` — a deployed Worker cannot be
+talked into it.
+
+Local data lives in `.wrangler/` and survives restarts. `npm run db:local` is
+`wrangler d1 migrations apply 5years --local`, so migrations are applied once and tracked.
 
 ## Deploy
 
 ```bash
-npx wrangler secret put DATA_KEY     # once: 32 random bytes, base64
-npx wrangler secret put POLICY_AUD   # once: the Access application's audience tag
-npx wrangler d1 execute 5years --remote --command "SELECT * FROM items" > items-backup.json
-npm run db:remote                    # applies every migration, tracked in d1_migrations
-npm run deploy                       # worker + assets
+npx wrangler secret put DATA_KEY     # 32 random bytes, base64 — keep a copy somewhere safe
+npx wrangler secret put POLICY_AUD   # the Access application's audience tag
+npm run db:remote                    # applies migrations, tracked in d1_migrations
+npm run deploy                       # Worker + assets
 ```
 
-Live at <https://5years.example.workers.dev>, backed by the D1 database `5years`
-(`00000000-0000-0000-0000-000000000000`).
+`TEAM_DOMAIN` lives in `wrangler.jsonc`. Without `POLICY_AUD` the Worker trusts nobody and
+answers `401`; it will not fall back to accepting any token from the team.
 
-**Access is the front door, and the Worker checks the token.** Cloudflare Access sits
-in front of the Worker and admits the emails on its policy by one-time PIN
-(**Workers & Pages → 5years → Settings → Domains & Routes → Cloudflare Access**). The
-Worker verifies the Access JWT against the team's signing keys and refuses anything
-without one, so removing the policy does not quietly open the app: `/api/*` answers
-`401` instead. `TEAM_DOMAIN` is in `wrangler.jsonc`; `POLICY_AUD` is the application's
-audience tag from the Access page. Until that secret exists the Worker trusts nobody
-and answers `401`, rather than accepting a token minted for another application.
+Access is the front door: **Workers & Pages → 5years → Settings → Domains & Routes →
+Cloudflare Access → Enable**. Add each person's email to the policy. Their first visit
+creates an empty board for them; there is no invitation flow inside the app.
 
-Generate a key with:
-`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
-
-Changing `DATA_KEY` makes every stored card unreadable — each one then shows
-"This card could not be opened" instead of vanishing — and there is no rotation.
-
-## Who sees what
-
-Every board belongs to the email that signed in. `src/app.js` threads the user id
-through every query, and an id from someone else's board answers exactly like a missing
-one, so the API cannot be used to look around. Titles and notes are sealed with
-AES-GCM before they reach the database, with the user id and field name as additional
-data so a ciphertext cannot be moved onto another card or another person; the
-timeframe, position and dates stay in clear because the ladder rules need them.
-
-That makes card text unreadable in the D1 console and in `wrangler d1 execute` output:
+Take a backup before a migration that drops tables:
 
 ```bash
-npx wrangler d1 execute 5years --remote --command "SELECT title FROM items LIMIT 3"
+npx wrangler d1 execute 5years --remote --command "SELECT * FROM items" > items-backup.json
 ```
 
-prints `v1.…` tokens, not words. The deployment owner holds `DATA_KEY` and can decrypt —
-that is the trade for having no passphrase and no way to lose the board.
+`items-backup.json` holds ciphertext, not words, but it is still data — keep it out of git.
 
 ## How it is built
 
-`src/rules.js` holds every rule as a pure function (links, progress, moves, refusals);
-`src/store.js` is the only file with SQL; `src/access.js` verifies the Access token;
-`src/seal.js` encrypts the two fields that hold words; `src/app.js` turns HTTP into calls
-on those; `public/` is the browser app with no build step. Every write answers with the whole
-list, computed server-side, so the page never works out progress itself.
+| Path | What lives there |
+| --- | --- |
+| `src/rules.js` | Every ladder rule as a pure function: create, patch, link, move, progress. No I/O. |
+| `src/store.js` | The only file with SQL. Every query carries `user_id`. |
+| `src/access.js` | Verifies the Access JWT against the team's signing keys, returns `{email, name}`. |
+| `src/seal.js` | AES-256-GCM for `title` and `note`. |
+| `src/app.js` | HTTP → rules → store. Identity, ownership, sealing, error codes. |
+| `src/index.js` | Worker entry: builds the sealer and identity, falls back to static assets. |
+| `public/` | The browser app: `main.js` (board), `sheet.js` (card editor), `drag.js`. ES modules, no build. |
+| `migrations/` | `0001_init.sql` (first schema), `0002_accounts.sql` (users, ownership, triggers). |
+| `test/` | `node:test` suites: rules, API, seal, access, migration. `fake-store.js` keeps the API tests free of D1. |
 
-The link icon on a card opens a search of every card in another timeframe: pick a
-longer goal and this card feeds it, pick a tighter card and that card becomes a step
-under this one. A card keeps at most one parent, and picking replaces it.
+Every write responds with the whole board, computed server-side, so the page never
+calculates progress itself. The client only ever renders what the API returned.
 
-Dragging works with a mouse or pen. On a phone the card's **＋ Make child** in the sheet is
-the path to a linked step, because a horizontal row has to stay scrollable.
+## Rules the server enforces
 
-Under 640px a card shows only its title, its completion bar and ✎ — the note and the link
-chip live in the sheet, so several cards fit across a phone.
+- Tiers are `today < week < month < year < five`; a parent must rank strictly higher.
+- A parent may not be a finished card, and may not be on another person's board (also
+  enforced by a SQLite trigger).
+- A card's parent is optional. Moving a card above its own parent unlinks it; moving it
+  below its own steps is refused (`blocked-by-steps`, with a count).
+- Completion is idempotent; reopening appends the card to the end of its row.
+- Deleting a card unlinks its children and deletes nothing else.
+- A card that will not decrypt reads "This card could not be opened" rather than taking
+  the whole board down.
 
-The round button bottom-left turns the five rows into five columns: Today on the left,
-then the week, the month, the year and the five years, each column scrolling on its own.
-The choice is kept in `localStorage`, so a phone can sit in columns while the desktop
-stays in rows.
+## API
+
+All routes are under `/api`, need a verified Access identity, and answer JSON. Writes must
+be `application/json`, and a cross-origin `Origin` is refused.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/me` | `{email, name}` for the signed-in person; creates their board on first sight. |
+| `GET /api/items` | The whole board, with `progress` per card. |
+| `POST /api/items` | Create. Answers `201` with the new card as `item` plus the board. |
+| `PATCH /api/items/:id` | Change `title`, `note`, `tier`, `parent_id`, or `done_at`. |
+| `DELETE /api/items/:id` | Delete; children are unlinked. |
+| `POST /api/link` | `{a, b}` — the longer timeframe becomes the parent, whichever card you started from. |
+| `POST /api/move` | `{id, tier, index}` — reorder within a row or drag across rows. |
+
+Errors: `400 bad-json`, `401 unauthenticated`, `403 bad-origin`, `404 not-found`,
+`422` with a reason (`unknown-tier`, `title-empty`, `too-long`, `parent-missing`,
+`parent-done`, `parent-not-higher`, `blocked-by-steps` + `blockedBy`, `bad-date`,
+`same-card`, `same-tier`), `500 no-key`, `503 unavailable`.
+
+An id on someone else's board answers exactly like an id that does not exist, so the API
+cannot be used to discover other boards.
+
+## Who can see what
+
+Every card belongs to the email that signed in. Titles and notes are sealed with AES-GCM
+under `DATA_KEY` before they reach the database, with the user id, card id and field name
+as additional data — a ciphertext cannot be moved to another person, another card, or
+another field. Timeframe, position, parent and dates stay in clear because the ladder
+rules need them.
+
+So the words are unreadable in the dashboard and in `wrangler d1 execute`:
+
+```bash
+npx wrangler d1 execute 5years --remote --command "SELECT title FROM items LIMIT 3"
+# v1.…
+```
+
+`DATA_KEY` is a Worker secret and exists nowhere else; the value cannot be read back. The
+deployment owner can decrypt — that is the trade for having no passphrase to lose.
+
+## Tests
+
+```bash
+npm test              # all suites
+node --test test/rules.test.js
+```
+
+`test/migration.test.js` loads the real migrations into `node:sqlite` and asserts the
+ownership triggers, because the JavaScript fake cannot prove what SQL enforces.
+
+The UI is checked in Chrome by hand: 390/768/1280, no target under 44px, nothing
+overflowing, keyboard still on the card it was on after a write.
+
+## Troubleshooting
+
+| What you see | Likely cause |
+| --- | --- |
+| Everything `401`s after sign-in | `POLICY_AUD` does not match this Access application, or `TEAM_DOMAIN` differs from the token's issuer. |
+| `/api/*` → `500 {"error":"no-key"}` | `DATA_KEY` is missing or not 32 bytes of base64. |
+| `500 {"error":"internal"}` | Check `wrangler tail`; the Worker boundary now answers JSON instead of a stack page. |
+| A card says "This card could not be opened" | Its text was sealed with a different key. Rewrite the card, or restore the old `DATA_KEY`. |
+| `no such table: users` | Migrations were never applied: `npm run db:local` / `npm run db:remote`. |
+| Empty board after signing in | Correct: each email gets its own board. Check you signed in with the address on the Access policy. |
+
+## Known limits
+
+- No key rotation: changing `DATA_KEY` makes every existing card unreadable.
+- No invitation flow, no account deletion, no sharing a board with someone else.
+- No rate limiting; the board is sized for a handful of people.
+- Access is the outer gate. Whoever controls the Access policy and `DATA_KEY` can let
+  people in and read their words.
