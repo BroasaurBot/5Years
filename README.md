@@ -17,7 +17,10 @@ stored. No build step, no framework, one Worker and one D1 database.
   Linking works from either end: pick a longer goal and this card feeds it, pick a tighter
   card and that card becomes a step under this one.
 - **Warmth from finished steps.** The card's colour is mixed from the accent by the share
-  of its steps that are done (at most 14%, and only once something is done). Having
+  of its steps that are done, never merely from having steps: the card with the
+  most finished work is the yardstick — it warms steadily to ten done steps and
+  then holds at 11%, and every other card is measured against it (at most 11%,
+  and only once something is done). Having
   children does not warm it.
 - **Progress counts every step below.** Completing a card asks first if steps are still
   open; they stay where they are and keep the parent's name. A finished parent is marked

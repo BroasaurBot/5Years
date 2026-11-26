@@ -45,7 +45,11 @@ optional short note. Every row scrolls horizontally when it overflows.
   makes a card go down. There is no bar: the ratio is shown as warmth in the
   card's surface, and only finished steps warm it (adding a step changes
   nothing), so the tint means "work behind this has closed", not "this has
-  children". It tops out at 14%, faint enough to keep white the dominant card.
+  children". It tops out at 11%, faint enough to keep white the dominant card,
+  and the scale is relative: a card's warmth is its finished-step count over
+  `max(warmest card's count, 10)`, so the warmest card keeps deepening as it
+  gains steps up to ten and then holds, while every other card is read against
+  it.
 - A card is never completed automatically: finishing every step leaves the
   parent to you. A card with no descendants, or none finished, stays white.
 - Completing a card that still has open descendants asks first ("3 steps still
@@ -86,7 +90,7 @@ Title, note, a full-width done button, and two corner buttons.
 - **`✎` edit** and the **chain link** icon are 44px circles in the top-right
   corner. Everything else on the card opens the sheet.
 - **No progress bar.** The ratio shows as warmth in the surface, and only
-  finished steps warm it, to a maximum of 14%.
+  finished steps warm it, to a maximum of 11% and relative to the warmest card.
 - **Parent chip** reads `↳ This Week · <title>`, or `↳ done 25 Nov: <title>`
   once the parent is complete. It ellipses before the title does.
 - **Drag by the body**: nothing counts as a drag until the pointer moves 6px,
@@ -141,7 +145,7 @@ there from the start, which makes logging something you just did one action.
 
 White, roomy, and quiet. A near-white page, white cards, and one warm accent
 used only for progress: a card glows faintly warmer as its steps close, to a
-maximum of 14%. Nothing else is coloured except `Delete`, which is the only red
+maximum of 11%. Nothing else is coloured except `Delete`, which is the only red
 in the app. Rows are one soft grey tray each — inset from the page edge and
 rounded to the card radius — so the five timeframes read as five places rather
 than five stripes; the gaps between them stay page-white. Generous padding

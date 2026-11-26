@@ -42,6 +42,11 @@ function linkIcon() {
   return svg;
 }
 
+// The warmest card is the yardstick: it reaches full warmth at ten finished
+// steps and stays there, so the rest of the board is read against it.
+const WARM_MAX = 11;
+let warmest = 10;
+
 function cardElement(item) {
   const card = h('li', 'card');
   card.dataset.id = item.id;
@@ -49,8 +54,8 @@ function cardElement(item) {
   // Warmth comes only from steps that are finished, so adding a step leaves
   // the card white and completing one warms it.
   if (item.progress?.done) {
-    const ratio = item.progress.done / item.progress.total;
-    card.style.setProperty('--tint', `${Math.round(ratio * 14)}%`);
+    const ratio = Math.min(1, item.progress.done / warmest);
+    card.style.setProperty('--tint', `${Math.round(ratio * WARM_MAX)}%`);
   }
 
   const body = h('div', 'body');
@@ -285,6 +290,7 @@ function queueHints() {
 
 function render() {
   const ladder = document.getElementById('ladder');
+  warmest = Math.max(10, ...state.items.map((item) => item.progress?.done ?? 0));
   const before = new Map(
     [...ladder.querySelectorAll('.card')].map((card) => [card.dataset.id, card.getBoundingClientRect()]),
   );
