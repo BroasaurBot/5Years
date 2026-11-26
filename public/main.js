@@ -173,8 +173,8 @@ function drawLinks() {
       : `M ${from.x} ${from.y} C ${from.x} ${from.y + bend}, ${to.x} ${to.y - bend}, ${to.x} ${to.y}`;
     parts.push(
       `<path class="link-line" d="${d}"/>` +
-        `<circle class="link-dot" cx="${from.x}" cy="${from.y}" r="2.4"/>` +
-        `<circle class="link-dot" cx="${to.x}" cy="${to.y}" r="2.4"/>`,
+        `<circle class="link-dot" cx="${from.x}" cy="${from.y}" r="3.4"/>` +
+        `<circle class="link-dot" cx="${to.x}" cy="${to.y}" r="3.4"/>`,
     );
   }
   svg.innerHTML = parts.join('');

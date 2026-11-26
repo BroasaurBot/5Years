@@ -424,7 +424,7 @@ body.is-columns .card { flex: 0 0 auto; min-width: 0; }
   z-index: 0; pointer-events: none; overflow: visible;
 }
 .link-line {
-  fill: none; stroke: hsl(8 78% 60% / .42); stroke-width: 1.5;
-  stroke-dasharray: 1 6; stroke-linecap: round;
+  fill: none; stroke: hsl(8 78% 60% / .36); stroke-width: 3.5;
+  stroke-dasharray: .5 9; stroke-linecap: round;
 }
-.link-dot { fill: hsl(8 78% 58% / .5); }
+.link-dot { fill: hsl(8 78% 58% / .45); }
