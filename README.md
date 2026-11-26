@@ -48,11 +48,15 @@ stored. No build step, no framework, one Worker and one D1 database.
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # then fill in both values
-npm run db:local                 # apply migrations to the local D1 database
-npm run dev                      # http://localhost:8787
-npm test                         # 94 tests, no network needed
+cp .dev.vars.example .dev.vars          # then fill in both values
+cp wrangler.jsonc wrangler.local.jsonc  # then fill in the database id and team domain
+npm run db:local                        # apply migrations to the local D1 database
+npm run dev                             # http://localhost:8787
+npm test                                # 94 tests, no network needed
 ```
+
+`wrangler.local.jsonc` is gitignored; the tracked `wrangler.jsonc` is the template the
+scripts would otherwise use. Local dev needs neither value — it signs in as `LOCAL_USER`.
 
 `.dev.vars` (gitignored) does two jobs on your machine only:
 
@@ -71,13 +75,13 @@ Local data lives in `.wrangler/` and survives restarts. `npm run db:local` is
 ## Deploy
 
 ```bash
-npx wrangler secret put DATA_KEY     # 32 random bytes, base64 — keep a copy somewhere safe
-npx wrangler secret put POLICY_AUD   # the Access application's audience tag
+npx wrangler secret put DATA_KEY   --config wrangler.local.jsonc  # 32 bytes, base64 — keep a copy
+npx wrangler secret put POLICY_AUD --config wrangler.local.jsonc  # the Access application's audience tag
 npm run db:remote                    # applies migrations, tracked in d1_migrations
 npm run deploy                       # Worker + assets
 ```
 
-`TEAM_DOMAIN` lives in `wrangler.jsonc`; on a fork, point it at your own Zero Trust team.
+`TEAM_DOMAIN` sits in your `wrangler.local.jsonc`; point it at your own Zero Trust team.
 Without `POLICY_AUD` the Worker trusts nobody and answers `401`; it will not fall back to
 accepting any token from the team.
 
@@ -155,12 +159,12 @@ Nothing tracked here is a credential or a key.
   not readable back, and absent from `wrangler.jsonc`.
 - `.dev.vars` holds the local stand-ins — your own email and a throwaway key — and is
   gitignored from the first commit. `.dev.vars.example` carries placeholders.
-- `wrangler.jsonc` does carry the D1 `database_id`, the Worker name and `TEAM_DOMAIN`.
-  These are identifiers, not keys: the team domain is visible to anyone who visits the
-  deployed URL and is redirected to Access, and a database id reads nothing without an
-  account that can reach it.
-- The full history was searched for key-shaped strings (`git log -p --all`); the only
-  hits are npm integrity hashes in `package-lock.json`.
+- `wrangler.jsonc` is tracked with placeholders only. The real `database_id` and
+  `TEAM_DOMAIN` live in `wrangler.local.jsonc`, which is gitignored, so an account's
+  identifiers never enter the repository or its history.
+- The history was searched for key-shaped strings (`git log -p --all`); the only hits are
+  npm integrity hashes in `package-lock.json`. It was also rewritten once before
+  publication to strip the account identifiers that earlier commits had carried.
 
 If you fork this, replace `TEAM_DOMAIN`, create your own D1 database and set your own
 `DATA_KEY` — the id in `wrangler.jsonc` will not resolve for you.
