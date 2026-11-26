@@ -137,6 +137,54 @@ function focusKeyOf(element) {
   return null;
 }
 
+// A faint dotted line from a card's edge to the card it feeds. Drawn in the
+// viewport's own pixels, so it follows a scrolling row without any bookkeeping:
+// read the rects, redraw on the next frame.
+function drawLinks() {
+  frame = 0;
+  const svg = document.getElementById('links');
+  const ladder = document.getElementById('ladder');
+  if (state.view !== 'ladder') {
+    svg.replaceChildren();
+    return;
+  }
+  const box = ladder.getBoundingClientRect();
+  svg.style.clipPath = `inset(${Math.max(0, box.top)}px ${Math.max(0, innerWidth - box.right)}px ${Math.max(0, innerHeight - box.bottom)}px ${Math.max(0, box.left)}px)`;
+
+  const columns = document.body.classList.contains('is-columns');
+  const cards = new Map([...ladder.querySelectorAll('.card')].map((card) => [card.dataset.id, card]));
+  const parts = [];
+  for (const item of state.items) {
+    if (!item.parent_id) continue;
+    const child = cards.get(item.id);
+    const parent = cards.get(item.parent_id);
+    if (!child || !parent) continue;
+    const c = child.getBoundingClientRect();
+    const p = parent.getBoundingClientRect();
+    const from = columns
+      ? { x: c.right, y: c.top + c.height / 2 }
+      : { x: c.left + c.width / 2, y: c.bottom };
+    const to = columns
+      ? { x: p.left, y: p.top + p.height / 2 }
+      : { x: p.left + p.width / 2, y: p.top };
+    const bend = Math.max(16, Math.min(56, Math.abs(columns ? to.x - from.x : to.y - from.y) / 3));
+    const d = columns
+      ? `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`
+      : `M ${from.x} ${from.y} C ${from.x} ${from.y + bend}, ${to.x} ${to.y - bend}, ${to.x} ${to.y}`;
+    parts.push(
+      `<path class="link-line" d="${d}"/>` +
+        `<circle class="link-dot" cx="${from.x}" cy="${from.y}" r="2.4"/>` +
+        `<circle class="link-dot" cx="${to.x}" cy="${to.y}" r="2.4"/>`,
+    );
+  }
+  svg.innerHTML = parts.join('');
+}
+
+let frame = 0;
+function queueLinks() {
+  if (!frame) frame = requestAnimationFrame(drawLinks);
+}
+
 function render() {
   const ladder = document.getElementById('ladder');
   const focus = focusKeyOf(document.activeElement);
@@ -176,7 +224,11 @@ function render() {
   for (const button of document.querySelectorAll('.view')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
   }
+  queueLinks();
 }
+
+addEventListener('scroll', queueLinks, { capture: true, passive: true });
+addEventListener('resize', queueLinks);
 
 function reasonText(error) {
   if (error.reason === 'blocked-by-steps') {
@@ -303,6 +355,7 @@ function savedLayout() {
 layoutButton.addEventListener('click', () => {
   const next = document.body.classList.contains('is-columns') ? 'rows' : 'columns';
   applyLayout(next);
+  queueLinks();
   try {
     localStorage.setItem(LAYOUT_KEY, next);
   } catch {

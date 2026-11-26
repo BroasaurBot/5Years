@@ -106,6 +106,7 @@ button { font: inherit; color: inherit; }
 
 /* card */
 .card {
+  position: relative; z-index: 1;
   flex: 0 0 245px; scroll-snap-align: start;
   /* Narrow by default, wider only when a single word cannot fit. */
   min-width: min-content; max-width: 100%;
@@ -410,3 +411,15 @@ body.is-columns .cards {
 /* In columns the card already owns the column width; growing sideways there
    would push it over the next column instead of scrolling. */
 body.is-columns .card { flex: 0 0 auto; min-width: 0; }
+
+/* Links between cards. Above the row trays and the page, below the cards, and
+   never in the way of a press. */
+.links {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  z-index: 0; pointer-events: none; overflow: visible;
+}
+.link-line {
+  fill: none; stroke: hsl(8 78% 60% / .42); stroke-width: 1.5;
+  stroke-dasharray: 1 6; stroke-linecap: round;
+}
+.link-dot { fill: hsl(8 78% 58% / .5); }
