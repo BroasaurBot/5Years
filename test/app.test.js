@@ -178,6 +178,38 @@ test('POST /api/link makes the tighter card the child', async () => {
   assert.deepEqual(body.items.find((item) => item.id === 'f').progress, { done: 0, total: 1 });
 });
 
+test('linking places the child in its parent column', async () => {
+  const store = await fake([
+    card('f0', 'five', { position: 0 }),
+    card('f1', 'five', { position: 1 }),
+    card('f2', 'five', { position: 2 }),
+    card('a', 'today', { position: 0 }),
+    card('b', 'today', { position: 1 }),
+    card('c', 'today', { position: 2 }),
+  ]);
+  const body = await (await call(store, '/api/link', send('POST', { a: 'c', b: 'f1' }))).json();
+  assert.deepEqual(
+    body.items.filter((item) => item.tier === 'today').map((item) => item.id),
+    ['a', 'c', 'b'],
+  );
+  assert.equal(body.items.find((item) => item.id === 'c').parent_id, 'f1');
+});
+
+test('a parent past the end of the child row puts the child last', async () => {
+  const store = await fake([
+    card('f0', 'five', { position: 0 }),
+    card('f1', 'five', { position: 1 }),
+    card('f2', 'five', { position: 2 }),
+    card('a', 'today', { position: 0 }),
+    card('b', 'today', { position: 1 }),
+  ]);
+  const body = await (await call(store, '/api/link', send('POST', { a: 'a', b: 'f2' }))).json();
+  assert.deepEqual(
+    body.items.filter((item) => item.tier === 'today').map((item) => item.id),
+    ['b', 'a'],
+  );
+});
+
 test('POST /api/link replaces the link a card already had', async () => {
   const store = await fake([card('t', 'today', { parent_id: 'm' }), card('m', 'month'), card('y', 'year')]);
   await call(store, '/api/link', send('POST', { a: 'y', b: 't' }));

@@ -105,6 +105,8 @@ calculates progress itself. The client only ever renders what the API returned.
   below its own steps is refused (`blocked-by-steps`, with a count).
 - Completion is idempotent; reopening appends the card to the end of its row.
 - Deleting a card unlinks its children and deletes nothing else.
+- A new link drops the child into the parent's column (clamped to the end of its row),
+  so a track of goals starts lined up; dragging afterwards is free-form.
 - A card that will not decrypt reads "This card could not be opened" rather than taking
   the whole board down.
 
@@ -120,7 +122,7 @@ be `application/json`, and a cross-origin `Origin` is refused.
 | `POST /api/items` | Create. Answers `201` with the new card as `item` plus the board. |
 | `PATCH /api/items/:id` | Change `title`, `note`, `tier`, `parent_id`, or `done_at`. |
 | `DELETE /api/items/:id` | Delete; children are unlinked. |
-| `POST /api/link` | `{a, b}` — the longer timeframe becomes the parent, whichever card you started from. |
+| `POST /api/link` | `{a, b}` — the longer timeframe becomes the parent, whichever card you started from; the child is also moved to the parent's column. |
 | `POST /api/move` | `{id, tier, index}` — reorder within a row or drag across rows. |
 
 Errors: `400 bad-json`, `401 unauthenticated`, `403 bad-origin`, `404 not-found`,

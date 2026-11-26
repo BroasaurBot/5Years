@@ -160,9 +160,22 @@ export function createApp(store, { sealer, identity } = {}) {
 
         if (url.pathname === '/api/link' && request.method === 'POST') {
           const body = await readJson(request);
-          const result = planLink(body.a, body.b, await store.list(user.id));
+          const items = await store.list(user.id);
+          const result = planLink(body.a, body.b, items);
           if (!result.ok) return failure(result);
           await store.link(user.id, result.childId, result.parentId);
+          // Slide the child under the parent's column so a fresh link starts
+          // lined up; the owner can drag it anywhere afterwards.
+          const parent = items.find((row) => row.id === result.parentId);
+          const child = items.find((row) => row.id === result.childId);
+          const column = items
+            .filter((row) => row.tier === parent.tier)
+            .sort((a, b) => a.position - b.position)
+            .findIndex((row) => row.id === parent.id);
+          const placed = planMove(child.id, child.tier, Math.max(0, column), items);
+          if (placed.ok) {
+            await store.move(user.id, child.id, placed.tier, placed.from, placed.to, placed.clearedParent);
+          }
           return json(await shaped(await store.list(user.id), user, sealer));
         }
 

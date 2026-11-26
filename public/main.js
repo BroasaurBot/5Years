@@ -235,8 +235,13 @@ function pick(id) {
   }, 550);
 }
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function render() {
   const ladder = document.getElementById('ladder');
+  const before = new Map(
+    [...ladder.querySelectorAll('.card')].map((card) => [card.dataset.id, card.getBoundingClientRect()]),
+  );
   const focus = focusKeyOf(document.activeElement);
   const scrolls = new Map(
     [...ladder.querySelectorAll('.cards')].map((list) => [list.dataset.tier, {
@@ -256,6 +261,34 @@ function render() {
     list.scrollTop = saved.top;
   }
   if (sideways) ladder.scrollLeft = sideways;
+
+  // A card that changed place glides there from where it was, so a reorder
+  // reads as movement rather than as a teleport.
+  if (!reducedMotion.matches) {
+    let moved = false;
+    for (const card of ladder.querySelectorAll('.card')) {
+      const was = before.get(card.dataset.id);
+      if (!was) continue;
+      const now = card.getBoundingClientRect();
+      const x = was.left - now.left;
+      const y = was.top - now.top;
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) continue;
+      moved = true;
+      card.animate(
+        [{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      );
+    }
+    // The connector lines are read from live rects, so follow the movement.
+    if (moved) {
+      const until = performance.now() + 320;
+      const follow = () => {
+        queueLinks();
+        if (performance.now() < until) requestAnimationFrame(follow);
+      };
+      requestAnimationFrame(follow);
+    }
+  }
   // Rebuilding the rows momentarily empties the page, and the browser clamps
   // the scroll to the shorter height. Put the page back where it was.
   if (pageY && window.scrollY !== pageY) window.scrollTo(0, pageY);
