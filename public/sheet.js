@@ -330,8 +330,40 @@ noteInput.addEventListener('blur', () => {
   save({ note: noteInput.value });
 });
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function slideToDone() {
+  if (reduceMotion.matches) return;
+  const from = tierGroup.querySelector('button[aria-pressed="true"]');
+  if (!from) return;
+  const start = from.getBoundingClientRect();
+  const end = doneButton.getBoundingClientRect();
+  const oval = document.createElement('span');
+  oval.className = 'pill-slide';
+  Object.assign(oval.style, {
+    left: `${start.left}px`,
+    top: `${start.top}px`,
+    width: `${start.width}px`,
+    height: `${start.height}px`,
+  });
+  sheet.append(oval);
+  // Commit the starting position before moving it, or the browser has nothing
+  // to animate from and the oval simply appears on the button.
+  void oval.offsetWidth;
+  const dx = end.left + end.width / 2 - (start.left + start.width / 2);
+  const dy = end.top + end.height / 2 - (start.top + start.height / 2);
+  oval.style.transform = `translate(${dx}px, ${dy}px)`;
+  oval.style.backgroundColor = 'var(--warm)';
+  oval.addEventListener('transitionend', () => oval.remove(), { once: true });
+  setTimeout(() => oval.remove(), 800);
+}
+
 doneButton.addEventListener('click', () => {
-  if (editor?.id) toggleDone(editor.id);
+  if (!editor?.id) return;
+  // Only a card that is leaving the ladder earns the gesture; reopening one
+  // moves it back into its row, which the slide would misdescribe.
+  if (!find(editor.id)?.done_at) slideToDone();
+  toggleDone(editor.id);
 });
 
 tierGroup.addEventListener('click', (event) => {

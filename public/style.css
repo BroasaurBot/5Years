@@ -330,6 +330,15 @@ dialog::backdrop { background: hsl(30 15% 12% / .3); backdrop-filter: blur(2px);
   color: var(--ink); font-weight: 500;
 }
 
+/* Marking a card done moves it out of its timeframe, so the pressed pill's
+   highlight travels to the button and takes the accent colour on the way. */
+.pill-slide {
+  position: fixed; z-index: 2; pointer-events: none; border-radius: 999px;
+  background: color-mix(in oklab, var(--warm) 12%, var(--surface));
+  transition: transform .34s cubic-bezier(.2, .7, .3, 1),
+    background-color .34s linear, opacity .34s ease;
+}
+
 /* The two card-level actions share the width evenly. */
 .f-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 /* A Today card has no row below it, so its single action takes the width. */
