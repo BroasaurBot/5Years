@@ -154,7 +154,7 @@ illustration, no gradient, no second accent, no progress bar.
 
 ## Views
 
-1. **Ladder** — all five rows, plus a `+` on each and a floating `＋` for
+1. **Tracking** — all five rows, plus a `+` on each and a floating `＋` for
    adding from anywhere. Two layouts, switched by one `▥`/`▤` button in the
    bottom-left corner: **rows** (Today first, each row a horizontal tray — the
    phone default) and **columns** (Today's column on the left, each column
@@ -166,7 +166,7 @@ illustration, no gradient, no second accent, no progress bar.
    **only if** the old parent still exists, is still in a higher row, and is not
    itself done. Otherwise it comes back unlinked.
 
-Completed cards leave the Ladder. Nothing is ever hard-deleted except by an
+Completed cards leave Tracking. Nothing is ever hard-deleted except by an
 explicit delete with a confirm.
 
 ## Rules the API enforces

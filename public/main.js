@@ -359,6 +359,7 @@ function render() {
   for (const button of document.querySelectorAll('.view')) {
     button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
   }
+  placeThumb();
   queueLinks();
   queueHints();
   paintPicking();
@@ -517,6 +518,21 @@ for (const button of document.querySelectorAll('.view')) {
     render();
   });
 }
+
+// The view pill sits over whichever button is pressed. Measuring the button
+// rather than animating a fixed width keeps it right when the label changes
+// size, and the colour follows the view rather than the position.
+const viewsThumb = document.querySelector('.views-thumb');
+
+function placeThumb() {
+  const pressed = document.querySelector('.view[aria-pressed="true"]');
+  if (!pressed || !viewsThumb) return;
+  viewsThumb.style.width = `${pressed.offsetWidth}px`;
+  viewsThumb.style.transform = `translateX(${pressed.offsetLeft - 3}px)`;
+  viewsThumb.classList.toggle('is-done', pressed.dataset.view === 'done');
+}
+
+placeThumb();
 
 const layoutButton = document.querySelector('#layout');
 const LAYOUT_KEY = '5years.layout';

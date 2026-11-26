@@ -1,6 +1,6 @@
 # 5 Years
 
-A private ladder for a five-year plan. Five rows — **Today → This week → This month →
+A private board for a five-year plan. Five rows — **Today → This week → This month →
 This year → Five years** — and every card works towards one card further down, so a thing
 done today visibly reaches something that is only possible in five years. A card warms
 faintly as the steps under it are finished.
@@ -8,7 +8,7 @@ faintly as the steps under it are finished.
 One board per person, behind Cloudflare Access, with the card text encrypted before it is
 stored. No build step, no framework, one Worker and one D1 database.
 
-![The ladder at 1280](docs/screenshots/ladder-1280.png)
+![The board at 1280](docs/screenshots/ladder-1280.png)
 
 ## What it does
 
